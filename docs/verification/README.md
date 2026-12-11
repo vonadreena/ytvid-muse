@@ -27,7 +27,7 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 | `google-transport` — credential transport and real upload | Unproven | Requires dedicated Google test identities through Muse secure capture |
 | `space-bridge` — bridge inside Muse desktop | Unproven | Requires a private Space in the guest |
 | `telegram-connect` — Connect through the deployed bot | Blocked | Requires deployment authorization plus operator instance enrollment |
-| `clean-install` — install from the public repository | Partially observed | Published candidate `783298ec897c56d004c84a44ebd72eef1f4245c6` at https://github.com/vonadreena/ytvid-muse fetches anonymously with one commit; the skill is present. Fresh-namespace install inside Muse remains unproven |
+| `clean-install` — install from the public repository | Partially observed | Published candidate `f19e2f41bb14a30ce9a496816429332b8ead4769` at https://github.com/vonadreena/ytvid-muse fetches anonymously with one commit; the skill is present. Fresh-namespace install inside Muse remains unproven |
 | `scheduled-upload` — private delayed upload with desktop closed | Blocked | Depends on clean install and test identities |
 | `recovery` — interrupted upload in the guest | Blocked | Depends on clean install |
 | `power-off` — powered-off local computer | Blocked | Requires the user to power off the local computer while an occurrence is armed; not simulated |
