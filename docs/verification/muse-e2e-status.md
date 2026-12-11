@@ -33,6 +33,14 @@ value is included.
   0, channels 0, schedules 0, occurrences 0, 14 tables, fresh heartbeat.
 - `GET /health` over both the Unix socket and `127.0.0.1:4321` returned
   `{"ok":true,"database":"reachable","redis":true,"worker":true}`.
+- `pnpm test` in the guest: 101/101 pass. `verify:muse --scenario install` reports
+  3 failures caused by verifier assumptions that only hold on the macOS host
+  (manifest/systemd paths), not by the runtime; the driver needs a Linux branch.
+- Guest audit found Muse connectors (`/opt/hatch/connectors/google_drive/CONNECTOR.md`),
+  a Secure Vault (`~/docs/privacy-and-credentials.md`, one-time
+  `protected read [credential:<uuid>]`), and no Google/credential custom skill.
+  The Google Drive connector is single-account and unused by ytvid, so it cannot
+  replace a dedicated YouTube/Drive OAuth client.
 - Overview: 14 tables, credentials 0, channels 0, schedules 0, occurrences 0,
   fresh worker heartbeat.
 - Fixture credentials `Bukti instalasi Space` and `install probe (isolated)` were
