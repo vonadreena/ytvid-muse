@@ -48,6 +48,13 @@ directory, followed by `pnpm install --frozen-lockfile` and `pnpm muse:demo`,
 produced the same result: one materialized occurrence, one completed private
 upload (`dev-*.mp4`), and one `upload_success` outbox row.
 
+## Restart persistence (verified)
+
+After `pnpm muse:stop` (processes + `pg_ctl stop -m fast`) and a fresh
+`pnpm muse:start`, `pnpm muse:status` reported API/PostgreSQL/Redis healthy and
+the database still held the same schedule, completed occurrence, and
+`upload_success` outbox row. No duplicate occurrence was created.
+
 ## Not covered here
 
 Guest service activation (`systemctl` inside Muse), the guest PostgreSQL/Redis
