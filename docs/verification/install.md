@@ -41,6 +41,13 @@ Observed on the development host:
    occurrence `completed`, an `upload_success` notification row, and the uploaded
    `dev-*.mp4` written by the synthetic provider.
 
+## Fresh public clone (verified)
+
+A `git clone` of https://github.com/vonadreena/ytvid-muse into an empty
+directory, followed by `pnpm install --frozen-lockfile` and `pnpm muse:demo`,
+produced the same result: one materialized occurrence, one completed private
+upload (`dev-*.mp4`), and one `upload_success` outbox row.
+
 ## Not covered here
 
 Guest service activation (`systemctl` inside Muse), the guest PostgreSQL/Redis
