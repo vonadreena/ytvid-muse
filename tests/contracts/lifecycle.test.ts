@@ -122,16 +122,19 @@ test("version parsing ignores leading prose and v-prefixes", () => {
     assert.equal(parseVersion("no digits"), null);
 });
 
-test("a evidence file that is not explicitly verified never counts as a pass", async (t) => {
+test("evidence counts only when the record states Status: verified", async (t) => {
     const { root } = await workspace(t);
     await install({ root, units: join(root, "units"), run: fakeRun().run, applyUnits: false });
-    const missing = await scenarioEvidence("power-off", root);
-    assert.equal(missing.status, "untested");
-    await mkdir(join(root, "docs", "verification"), { recursive: true });
-    await writeFile(join(root, "docs", "verification", "power-off.md"), "# Power off\n\nStatus: blocked\n");
+    const evidenceDir = join(root, "docs", "verification");
+    await mkdir(evidenceDir, { recursive: true });
+    // Point the lookup at this workspace only so the shipped records do not interfere.
+    process.env.YTVID_MUSE_SOURCE = root;
+    t.after(() => { delete process.env.YTVID_MUSE_SOURCE; });
+    await writeFile(join(evidenceDir, "power-off.md"), "# Power off\n\nStatus: blocked\n");
     assert.equal((await scenarioEvidence("power-off", root)).status, "untested");
-    await writeFile(join(root, "docs", "verification", "power-off.md"), "# Power off\n\n**Status: verified**\n");
+    await writeFile(join(evidenceDir, "power-off.md"), "# Power off\n\n**Status: verified**\n");
     assert.equal((await scenarioEvidence("power-off", root)).status, "passed");
+    assert.equal((await scenarioEvidence("ui", root)).status, "untested");
     assert.match(scenarioNeedsOperatorAction("power-off") ?? "", /power off/);
     const checks = await runScenario("power-off", root, join(root, "units"), fakeRun().run);
     assert.ok(checks.some((check) => check.name === "power-off prerequisites" && check.status === "untested"));
