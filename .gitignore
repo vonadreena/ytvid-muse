@@ -13,3 +13,4 @@ downloads/
 .wrangler/
 .runtime-home/
 .DS_Store
+.pnpm-store/

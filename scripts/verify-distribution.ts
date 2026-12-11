@@ -3,7 +3,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Generated or local-only directories are never part of the reviewed file set.
-const GENERATED = new Set(["node_modules", ".test-home", ".runtime-home", ".wrangler", ".git", ".DS_Store"]);
+const GENERATED = new Set(["node_modules", ".pnpm-store", ".test-home", ".runtime-home", ".wrangler", ".git", ".DS_Store"]);
 const PRIVATE_FILE = /(^|\/)(\.env(\..*)?|secrets\.env|\.dev\.vars|.*\.pem|.*\.key|id_rsa|\.DS_Store)$/;
 const SECRET_PATTERN = /(?:gh[pousr]_[A-Za-z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
 

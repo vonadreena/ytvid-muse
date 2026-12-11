@@ -33,6 +33,7 @@
     ".runtime-home",
     "dev-google",
     "bootstrap",
-    "data"
+    "data",
+    ".pnpm-store"
   ]
 }

@@ -3,6 +3,7 @@
  * values are validated before any listener or worker loop starts; secrets are
  * read from the private env file and never logged.
  */
+import { chmod, rm } from "node:fs/promises";
 import postgres from "postgres";
 import Fastify from "fastify";
 import { postgresAdapter } from "@ytvid-muse/shared/db/client";
@@ -25,9 +26,19 @@ const app = createServer({
 
 const port = Number(process.env.YTVID_MUSE_API_PORT || 4321);
 const host = process.env.YTVID_MUSE_API_HOST || "127.0.0.1";
+const socketPath = process.env.YTVID_MUSE_API_SOCKET;
 
-await app.listen({ port, host });
-process.stdout.write(`ytvid-muse api listening on ${host}:${port}\n`);
+if (socketPath) {
+    // The Space executor runs as an unprivileged user and reaches the API over
+    // this private socket; it is never exposed on a public interface.
+    await rm(socketPath, { force: true });
+    await app.listen({ path: socketPath });
+    await chmod(socketPath, 0o600);
+    process.stdout.write(`ytvid-muse api listening on unix:${socketPath}\n`);
+} else {
+    await app.listen({ port, host });
+    process.stdout.write(`ytvid-muse api listening on ${host}:${port}\n`);
+}
 
 async function shutdown(): Promise<void> {
     await app.close();

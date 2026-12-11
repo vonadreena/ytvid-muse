@@ -1,3 +1,4 @@
+import { connect } from "node:net";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Db } from "@ytvid-muse/shared/db/client";
 import { createMuseAuth } from "./auth.ts";
@@ -25,6 +26,26 @@ export interface CreateServerOptions {
  * The local API always requires a verified Muse context. There is no
  * unauthenticated loopback mode and no separate public listener.
  */
+function probeRedis(url: string | undefined, timeoutMs = 750): Promise<boolean> {
+    if (!url) return Promise.resolve(false);
+    let target: URL;
+    try {
+        target = new URL(url);
+    } catch {
+        return Promise.resolve(false);
+    }
+    const settled = Promise.withResolvers<boolean>();
+    const socket = connect({ host: target.hostname, port: Number(target.port || 6379) });
+    const finish = (value: boolean) => {
+        socket.destroy();
+        settled.resolve(value);
+    };
+    socket.setTimeout(timeoutMs, () => finish(false));
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+    return settled.promise;
+}
+
 export function createServer(options: CreateServerOptions): FastifyInstance {
     const app = Fastify({ logger: options.logger ?? false });
     const now = options.now ?? (() => Date.now());
@@ -46,12 +67,22 @@ export function createServer(options: CreateServerOptions): FastifyInstance {
     // Liveness is non-secret and carries no owner data; every other route
     // requires a verified Muse context.
     app.get("/health", async (_request, reply) => {
+        let database = false;
+        let worker = false;
         try {
             await options.db.query("SELECT 1");
-            return { ok: true, service: "ytvid-muse-api", database: "reachable" };
+            database = true;
+            const beats = await options.db.query<{ fresh: boolean }>(
+                `SELECT updated_at > now() - interval '2 minutes' AS fresh FROM runtime_heartbeats WHERE id = 'worker'`,
+            );
+            worker = beats[0]?.fresh === true;
         } catch {
-            return reply.code(503).send({ ok: false, service: "ytvid-muse-api", database: "unreachable" });
+            // health must still answer with the checks that are observable
         }
+        const redis = await probeRedis(process.env.YTVID_MUSE_REDIS_URL);
+        const body = { ok: database, service: "ytvid-muse-api", database: database ? "reachable" : "unreachable", redis, worker };
+        if (!database) return reply.code(503).send(body);
+        return body;
     });
     app.addHook("preHandler", async (request, reply) => {
         // Liveness and the browser consent callback carry no owner credential;

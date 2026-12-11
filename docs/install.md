@@ -82,6 +82,18 @@ services.
    `PASS`, `FAIL`, and `UNTESTED` are distinct. A unit file existing is not
    health; a documented feature is not a capability.
 
+## Private Space transport
+
+The API listens on `127.0.0.1:4321` by default. When the Space executor runs as a
+different unprivileged user, set `YTVID_MUSE_API_SOCKET` to a private path (for
+example `<space>/server/private/api.sock`). The API then removes any stale socket,
+binds there, and sets mode `0600`; no TCP port is exposed. The Space adapter must
+sign a short-lived Muse context token and forward it as `x-muse-context`.
+
+`GET /health` is unauthenticated liveness and reports `database`, `redis`, and
+`worker` (worker heartbeat within the last two minutes). It never includes
+connection details or secrets.
+
 ## Rerun, recovery, rollback
 
 - Rerunning `install` preserves `secrets.env`, data, downloads, and the recorded
