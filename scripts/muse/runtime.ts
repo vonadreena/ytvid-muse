@@ -170,6 +170,10 @@ export async function bootstrapServices(options: RuntimeOptions): Promise<Runtim
         `TELEGRAM_BOT_USERNAME=${env.TELEGRAM_BOT_USERNAME ?? ""}`,
         `YTVID_MUSE_DEV_GOOGLE=${env.YTVID_MUSE_DEV_GOOGLE ?? "0"}`,
         `YTVID_MUSE_DEV_GOOGLE_DIR=${env.YTVID_MUSE_DEV_GOOGLE_DIR ?? join(root, "dev-google")}`,
+        `YTVID_MUSE_API_SOCKET=${env.YTVID_MUSE_API_SOCKET ?? ""}`,
+        `GOOGLE_CLIENT_ID=${env.GOOGLE_CLIENT_ID ?? ""}`,
+        `GOOGLE_CLIENT_SECRET=${env.GOOGLE_CLIENT_SECRET ?? ""}`,
+        `GOOGLE_REDIRECT_URI=${env.GOOGLE_REDIRECT_URI ?? ""}`,
     ].join("\n");
     const envPath = join(root, "bootstrap", "runtime.env");
     await writeFile(envPath, `${runtimeEnv}\n`, { mode: 0o600 });

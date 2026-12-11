@@ -18,6 +18,7 @@ async function isolatedRepository(t: { after(fn: () => Promise<void>): void }): 
         "--exclude", "node_modules",
         "--exclude", ".test-home",
         "--exclude", ".runtime-home",
+        "--exclude", ".pnpm-store",
         "--exclude", ".git",
         "--exclude", ".wrangler",
         `${candidate}/`,
