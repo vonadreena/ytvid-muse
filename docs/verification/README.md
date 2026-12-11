@@ -13,7 +13,7 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 
 | Scenario | Status | Evidence |
 | --- | --- | --- |
-| `install` — scaffold, lockfile, pinned tools | Observed | `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test`, `pnpm verify:public` in the candidate |
+| `install` — scaffold, lockfile, pinned tools | Observed | `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test` (95 pass), `pnpm verify:public`, and `tests/integration/installer.test.ts` |
 | Schema and invalid mode/metadata rejection | Observed | `tests/integration/schema.test.ts` on an isolated PostgreSQL engine; `0001_init.sql` applied to a fresh local PostgreSQL 16 database (`psql -v ON_ERROR_STOP=1`; 12 tables) |
 | Selected source resolution (legacy + TXT bundles) | Observed | `tests/integration/drive-source.test.ts` with a synthetic Drive transport |
 | Resumable upload recovery, no duplicate upload | Observed | `tests/integration/upload-recovery.test.ts` (308, lost response, changed input, already-complete) |
@@ -23,7 +23,7 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 | Gateway pull extension | Observed (local) | `pnpm test` (18), `pnpm typecheck`, `pnpm deploy:dry-run`; local D1 migrations applied (`0001`–`0003`), and a legacy row inserted before/after `0003` kept `callback_url` plus `delivery_mode='callback'` |
 | Bridge contract and owner rejection | Observed (contract) | `tests/contracts/space-bridge.test.ts`; Muse desktop execution **unproven** |
 | Installer/lifecycle idempotency and secret preservation | Observed | `tests/contracts/lifecycle.test.ts`, isolated `.test-home` install with 0700 directories and preserved `secrets.env` |
-| Publication file set and no new-repository history | Observed | `pnpm verify:public`, `tests/contracts/publication.test.ts`, `git ls-tree -r --name-only 783298e` (97 files), anonymous `git clone --depth 1` of the public repository, `git rev-list --count 783298e` = 1 |
+| Publication file set and new-repository history | Observed | `pnpm verify:public`, `tests/contracts/publication.test.ts`, `git ls-tree -r --name-only 783298e` (97 files), anonymous `git clone --depth 1` of the public repository, `git rev-list --count 783298e` = 1 |
 | `google-transport` — credential transport and real upload | Unproven | Requires dedicated Google test identities through Muse secure capture |
 | `space-bridge` — bridge inside Muse desktop | Unproven | Requires a private Space in the guest |
 | `telegram-connect` — Connect through the deployed bot | Blocked | Requires deployment authorization plus operator instance enrollment |
