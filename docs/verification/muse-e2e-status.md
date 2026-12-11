@@ -16,6 +16,7 @@ value is included.
 | Telegram status | `Telegram belum tertaut`; banner: `TELEGRAM_BOT_USERNAME belum diatur untuk instance ini` |
 | Channels | Tab loads; `Belum ada kredensial google_youtube`; empty save shows field error `Judul channel wajib diisi.` |
 | Schedule | Form renders (channel, Drive account, folder URL, title/description, tags, visibility, timezone, first run, recurrence); no channel/Drive options yet |
+| Channel validation | Empty save shows `ID channel YouTube wajib diisi.` and `Judul channel wajib diisi.` |
 | Active work | `Belum ada unggahan terjadwal yang aktif` |
 | API/database/worker | Green after guest restored packages and reused the existing data directory |
 
@@ -23,7 +24,13 @@ value is included.
 
 - VM was replaced; PostgreSQL/Redis/pnpm binaries disappeared while the data
   directory survived. Packages were reinstalled (PostgreSQL 16.16, Redis 7.0.15,
-  pnpm 10.29.3); the existing cluster was reused, no `initdb`, no new Space.
+  pnpm 10.29.3) into `/usr/lib/postgresql/16/bin` and `/usr/bin`; the existing
+  cluster (`PG_VERSION` 16) was reused, no `initdb`, no new Space. `apt-get
+  update` against `mirror.cogentco.com` timed out (~10 min) and was retried with
+  a temporary `only-mirror-azure` source list; packages installed successfully.
+- Final health was confirmed over both `127.0.0.1:4321` and the Unix socket:
+  `{"ok":true,"database":"reachable","redis":true,"worker":true}`; credentials
+  0, channels 0, schedules 0, occurrences 0, 14 tables, fresh heartbeat.
 - `GET /health` over both the Unix socket and `127.0.0.1:4321` returned
   `{"ok":true,"database":"reachable","redis":true,"worker":true}`.
 - Overview: 14 tables, credentials 0, channels 0, schedules 0, occurrences 0,
