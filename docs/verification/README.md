@@ -23,11 +23,11 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 | Gateway pull extension | Observed (local) | `pnpm test` (18), `pnpm typecheck`, `pnpm deploy:dry-run`; local D1 migrations applied (`0001`–`0003`), and a legacy row inserted before/after `0003` kept `callback_url` plus `delivery_mode='callback'` |
 | Bridge contract and owner rejection | Observed (contract) | `tests/contracts/space-bridge.test.ts`; Muse desktop execution **unproven** |
 | Installer/lifecycle idempotency and secret preservation | Observed | `tests/contracts/lifecycle.test.ts`, isolated `.test-home` install with 0700 directories and preserved `secrets.env` |
-| Publication file set and no new-repository history | Observed | `pnpm verify:public`, `tests/contracts/publication.test.ts`, `git ls-tree -r --name-only HEAD` (97 files), anonymous `git clone --depth 1` returned the same commit, `git log` count 1 |
+| Publication file set and no new-repository history | Observed | `pnpm verify:public`, `tests/contracts/publication.test.ts`, `git ls-tree -r --name-only 783298e` (97 files), anonymous `git clone --depth 1` of the public repository, `git rev-list --count 783298e` = 1 |
 | `google-transport` — credential transport and real upload | Unproven | Requires dedicated Google test identities through Muse secure capture |
 | `space-bridge` — bridge inside Muse desktop | Unproven | Requires a private Space in the guest |
 | `telegram-connect` — Connect through the deployed bot | Blocked | Requires deployment authorization plus operator instance enrollment |
-| `clean-install` — install from the public repository | Partially observed | Published candidate `f19e2f41bb14a30ce9a496816429332b8ead4769` at https://github.com/vonadreena/ytvid-muse fetches anonymously with one commit; the skill is present. Fresh-namespace install inside Muse remains unproven |
+| `clean-install` — install from the public repository | Partially observed | Public repository https://github.com/vonadreena/ytvid-muse. Verified application revision: `783298ec897c56d004c84a44ebd72eef1f4245c6` (application, skill, and tests); later commits are documentation-only. An anonymous `git clone --depth 1` returned the pushed HEAD with one commit and the skill present. Fresh-namespace install inside Muse remains unproven |
 | `scheduled-upload` — private delayed upload with desktop closed | Blocked | Depends on clean install and test identities |
 | `recovery` — interrupted upload in the guest | Blocked | Depends on clean install |
 | `power-off` — powered-off local computer | Blocked | Requires the user to power off the local computer while an occurrence is armed; not simulated |
