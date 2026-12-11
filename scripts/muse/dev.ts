@@ -7,7 +7,8 @@
  *   demo    seed, run one worker pass with the synthetic Google double, report
  */
 import { execFile } from "node:child_process";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { signContextToken } from "../../apps/muse-space/bridge.ts";
@@ -144,6 +145,49 @@ async function report(root: string): Promise<string> {
     return JSON.stringify({ occurrences: occurrences.split("\n").filter(Boolean), outbox: outbox.split("\n").filter(Boolean), uploads }, null, 2);
 }
 
+const LAUNCHD_LABEL = "com.ytvid.muse";
+const HOMEDIR = homedir();
+
+async function installLocalAgent(appDir: string): Promise<{ root: string; plist: string }> {
+    const root = join(HOMEDIR, ".ytvid-muse");
+    await prepare({ root, appDir });
+    const launchAgents = join(HOMEDIR, "Library", "LaunchAgents");
+    await mkdir(launchAgents, { recursive: true });
+    const plist = join(launchAgents, `${LAUNCHD_LABEL}.plist`);
+    await writeFile(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>${LAUNCHD_LABEL}</string>
+  <key>ProgramArguments</key><array>
+    <string>${process.execPath}</string>
+    <string>${join(appDir, "scripts", "muse", "serve.mjs")}</string>
+  </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>YTVID_MUSE_HOME</key><string>${root}</string>
+    <key>YTVID_MUSE_APP_DIR</key><string>${appDir}</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/opt/homebrew/opt/postgresql@16/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>${join(root, "logs", "supervisor.log")}</string>
+  <key>StandardErrorPath</key><string>${join(root, "logs", "supervisor.log")}</string>
+</dict></plist>
+`);
+    const run = defaultRunCommand;
+    await run("launchctl", ["unload", plist]);
+    const loaded = await run("launchctl", ["load", "-w", plist]);
+    if (loaded.code !== 0) throw new Error(`launchctl load failed: ${loaded.stderr.split("\n")[0]}`);
+    return { root, plist };
+}
+
+async function uninstallLocalAgent(): Promise<boolean> {
+    const plist = join(HOMEDIR, "Library", "LaunchAgents", `${LAUNCHD_LABEL}.plist`);
+    const run = defaultRunCommand;
+    const unloaded = await run("launchctl", ["unload", "-w", plist]);
+    await rm(plist, { force: true });
+    return unloaded.code === 0;
+}
+
 export async function main(argv: string[]): Promise<number> {
     const command = argv[0] || "status";
     const root = safeRoot(process.env.YTVID_MUSE_HOME || join(appDirectory(), ".runtime-home"));
@@ -167,6 +211,16 @@ export async function main(argv: string[]): Promise<number> {
             console.log(formatReport(checks));
             return checks.some((check) => check.status === "failed") ? 1 : 0;
         }
+        if (command === "install-local") {
+            const installed = await installLocalAgent(appDirectory());
+            process.stdout.write(`${JSON.stringify(installed, null, 2)}\n`);
+            return 0;
+        }
+        if (command === "uninstall-local") {
+            const removed = await uninstallLocalAgent();
+            process.stdout.write(`launch agent removed: ${removed}\n`);
+            return 0;
+        }
         if (command === "seed") {
             const seeded = await seed(root);
             process.stdout.write(`${JSON.stringify(seeded, null, 2)}\n`);
@@ -182,7 +236,7 @@ export async function main(argv: string[]): Promise<number> {
             process.stdout.write(`schedule ${seeded.scheduleId} (${seeded.title}) demo complete\n`);
             return 0;
         }
-        process.stdout.write("usage: dev.mjs <start|stop|status|seed|demo>\n");
+        process.stdout.write("usage: dev.mjs <start|stop|status|seed|demo|install-local|uninstall-local>\n");
         return 2;
     } catch (error) {
         process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

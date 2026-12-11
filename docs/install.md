@@ -12,7 +12,23 @@ idempotent.
   refuse those roots.
 - PostgreSQL and Redis reachable over local sockets.
 
-## Steps
+## Fast path: local checkout on the same machine
+
+If the checkout already exists where Muse runs, install from it directly:
+
+```bash
+cd <ytvid-muse checkout>
+pnpm install --frozen-lockfile
+pnpm muse:install     # private PostgreSQL/Redis, migrations, login agent
+pnpm muse:demo        # synthetic end-to-end proof
+pnpm muse:stop        # or pnpm muse:uninstall to remove the login agent
+```
+
+This writes `~/Library/LaunchAgents/com.ytvid.muse.plist` (macOS) and keeps
+private state in `~/.ytvid-muse`. It does not clone GitHub or touch host
+services.
+
+## Steps (pinned public revision)
 
 1. Fetch a pinned public revision (a commit SHA, never a branch):
 

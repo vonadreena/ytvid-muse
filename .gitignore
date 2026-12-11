@@ -12,3 +12,4 @@ downloads/
 .test-home/
 .wrangler/
 .runtime-home/
+.DS_Store

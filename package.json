@@ -18,7 +18,9 @@
     "muse:start": "node scripts/muse/dev.mjs start",
     "muse:stop": "node scripts/muse/dev.mjs stop",
     "muse:status": "node scripts/muse/dev.mjs status",
-    "muse:demo": "node scripts/muse/dev.mjs demo"
+    "muse:demo": "node scripts/muse/dev.mjs demo",
+    "muse:install": "node scripts/muse/dev.mjs install-local",
+    "muse:uninstall": "node scripts/muse/dev.mjs uninstall-local"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",

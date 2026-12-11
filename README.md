@@ -38,6 +38,16 @@ node scripts/muse/preflight.mjs --json
 pnpm verify:muse -- --scenario install
 ```
 
+## Install on this machine
+
+```bash
+pnpm install --frozen-lockfile
+pnpm muse:install     # login service + private PostgreSQL/Redis + migrations
+pnpm muse:demo        # synthetic end-to-end upload
+pnpm muse:status
+pnpm muse:uninstall   # remove the login service only
+```
+
 ## Try it directly on this machine
 
 The installer can run entirely inside a private workspace, with its own

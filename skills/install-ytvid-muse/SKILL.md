@@ -25,7 +25,25 @@ them before acting:
 3. Do not assume a fixed mount, port, or skill path that contradicts what the
    environment reports. If discovery fails, stop and report the blocked step.
 
-## Install
+## Install from the local checkout (fastest on this machine)
+
+When the application checkout already exists on the machine running Muse, use it
+directly — no clone, no network fetch:
+
+```bash
+cd <local ytvid-muse checkout>
+pnpm install --frozen-lockfile
+pnpm muse:install     # private PostgreSQL/Redis + migrations + login service
+pnpm muse:demo        # synthetic end-to-end upload proof
+pnpm muse:status      # real API/PostgreSQL/Redis health
+```
+
+`muse:install` writes a user LaunchAgent (`com.ytvid.muse`) that starts the
+runtime at login, with private state under `~/.ytvid-muse` (override with
+`YTVID_MUSE_HOME`). Reruns preserve secrets, schedules, and checkpoints.
+`pnpm muse:uninstall` removes only the LaunchAgent.
+
+## Install from the public repository (other machines)
 
 ```bash
 export YTVID_MUSE_HOME=<private workspace>
