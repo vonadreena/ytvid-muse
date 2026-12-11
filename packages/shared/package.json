@@ -1,0 +1,16 @@
+{
+  "name": "@ytvid-muse/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./db/schema": "./src/db/contracts.ts",
+    "./db/testing": "./src/db/testing.ts",
+    "./db/client": "./src/db/client.ts",
+    "./telegram-binding": "./src/telegram-binding.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17"
+  }
+}

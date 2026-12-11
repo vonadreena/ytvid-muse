@@ -1,0 +1,82 @@
+/**
+ * `pnpm verify:muse` driver: runs the requested acceptance scenario against the
+ * live installation and refuses synthetic or production shortcuts it cannot
+ * observe. Scenarios that need an operator action report `blocked`, never pass.
+ */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { defaultRunCommand, formatReport, safeRoot, type Check, type RunCommand } from "./lib.ts";
+import { health } from "./check.ts";
+
+export const SCENARIOS = [
+    "install",
+    "space-bridge",
+    "google-transport",
+    "ui",
+    "telegram-connect",
+    "clean-install",
+    "scheduled-upload",
+    "recovery",
+    "power-off",
+] as const;
+export type Scenario = (typeof SCENARIOS)[number];
+
+export function scenarioNeedsOperatorAction(scenario: Scenario): string | null {
+    switch (scenario) {
+        case "power-off":
+            return "the user must power off the local computer while a synthetic occurrence is armed; this cannot be simulated from automation";
+        case "telegram-connect":
+            return "an authorized operator must enroll an isolated instance and the user must press Start in Telegram";
+        case "google-transport":
+        case "scheduled-upload":
+        case "recovery":
+            return "dedicated Google/Drive/YouTube test identities and a synthetic Drive video must be configured through secure capture";
+        case "space-bridge":
+        case "ui":
+            return "the Space must be created and opened inside Muse desktop";
+        default:
+            return null;
+    }
+}
+
+/**
+ * Evidence counts only when the file explicitly states `Status: verified`.
+ * A file that exists but records a blocked or partial run stays untested, so a
+ * placeholder can never be reported as a pass.
+ */
+export async function scenarioEvidence(scenario: Scenario, root: string): Promise<Check> {
+    const evidencePath = join(root, "docs", "verification", `${scenario}.md`);
+    let text: string;
+    try {
+        text = await readFile(evidencePath, "utf8");
+    } catch {
+        return { name: `${scenario} evidence`, status: "untested", detail: `no record at docs/verification/${scenario}.md` };
+    }
+    const status = /^-?\s*\**Status:\**\s*(\w+)/im.exec(text)?.[1]?.toLowerCase();
+    if (status === "verified") return { name: `${scenario} evidence`, status: "passed", detail: `verified in docs/verification/${scenario}.md` };
+    return { name: `${scenario} evidence`, status: "untested", detail: `docs/verification/${scenario}.md records status "${status ?? "unstated"}", not verified` };
+}
+
+export async function runScenario(scenario: Scenario, root: string, units: string, run: RunCommand): Promise<Check[]> {
+    const healthChecks = await health(root, units, run);
+    const blockedBy = scenarioNeedsOperatorAction(scenario);
+    const checks = [...healthChecks, await scenarioEvidence(scenario, root)];
+    if (blockedBy) checks.push({ name: `${scenario} prerequisites`, status: "untested", detail: `blocked: ${blockedBy}` });
+    return checks;
+}
+
+export async function main(argv: string[]): Promise<number> {
+    const index = argv.indexOf("--scenario");
+    const scenario = (index >= 0 ? argv[index + 1] : "install") as Scenario;
+    if (!SCENARIOS.includes(scenario)) {
+        console.error(`Unknown scenario ${JSON.stringify(scenario)}. Known: ${SCENARIOS.join(", ")}`);
+        return 2;
+    }
+    const root = safeRoot(process.env.YTVID_MUSE_HOME || process.cwd());
+    const units = process.env.YTVID_MUSE_UNITS || join(root, "bootstrap", "units");
+    const checks = await runScenario(scenario, root, units, defaultRunCommand);
+    if (argv.includes("--json")) console.log(JSON.stringify({ scenario, checks }, null, 2));
+    else console.log(formatReport(checks));
+    return checks.some((check) => check.status === "failed") ? 1 : 0;
+}
+

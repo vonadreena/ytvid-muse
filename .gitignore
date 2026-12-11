@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.data/
+private-data/
+downloads/
+*.log
+.DS_Store
+.test-home/
+.wrangler/

@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ytvid-muse-telegram-gateway",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ytvid-telegram-gateway",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
+
+/*
+Production setup:
+- Replace the placeholder database_id after creating (or reusing) the D1 database.
+- Store all Worker secrets with `wrangler secret put`, including the provisioning and instance-encryption secrets.
+- Keep TELEGRAM_INSTANCE_CONFIG_JSON only for legacy/static instances; operators provision new instances through the control-plane endpoint.
+- Do not deploy this file until the callback URLs, D1 ID, and secrets are reviewed.
+*/

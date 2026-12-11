@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "description": "Reviewed public file set. Directory entries end with /** and cover every file beneath them.",
+  "files": [
+    ".gitignore",
+    "README.md",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "tsconfig.json",
+    "apps/api/**",
+    "apps/muse-space/**",
+    "apps/worker/**",
+    "docs/**",
+    "integrations/telegram-gateway/**",
+    "packages/shared/**",
+    "scripts/**",
+    "skills/**",
+    "tests/**"
+  ],
+  "excludedPaths": [
+    ".git",
+    ".env",
+    ".env.*",
+    ".test-home",
+    ".wrangler",
+    "node_modules",
+    "private-data",
+    ".data",
+    "downloads",
+    "logs",
+    "coverage"
+  ]
+}

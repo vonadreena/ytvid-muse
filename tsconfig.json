@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2024"
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@ytvid-muse/shared": [
+        "packages/shared/src/index.ts"
+      ],
+      "@ytvid-muse/shared/db/client": [
+        "packages/shared/src/db/client.ts"
+      ],
+      "@ytvid-muse/shared/db/schema": [
+        "packages/shared/src/db/contracts.ts"
+      ],
+      "@ytvid-muse/shared/db/testing": [
+        "packages/shared/src/db/testing.ts"
+      ]
+    }
+  },
+  "include": [
+    "apps/**/*.ts",
+    "packages/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts"
+  ]
+}

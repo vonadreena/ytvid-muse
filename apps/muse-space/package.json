@@ -1,0 +1,10 @@
+{
+  "name": "@ytvid-muse/space",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ytvid-muse/shared": "workspace:*",
+    "zod": "^3.23.0"
+  }
+}

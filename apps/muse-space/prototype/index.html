@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Muse bridge prototype (synthetic)</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0 auto; max-width: 60rem; padding: 1rem; }
+        section { border: 1px solid currentColor; border-radius: 0.5rem; margin-block: 1rem; padding: 1rem; }
+        code, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+        .prototype-note { font-weight: 700; }
+        button { min-height: 2.75rem; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Muse bridge prototype</h1>
+    <p class="prototype-note">Prototype only: every result on this page comes from an in-memory stub. It does not connect to the local runtime and does not upload, schedule, or persist anything.</p>
+
+    <section aria-labelledby="contract-heading">
+        <h2 id="contract-heading">Contract summary</h2>
+        <p>The Space server action sends the local runtime a request shaped like:</p>
+        <pre>{
+  "contextToken": "&lt;base64url(payload)&gt;.&lt;base64url(HMAC-SHA-256)&gt;",
+  "body": { "action": "settings.list", "input": {} }
+}</pre>
+        <p>The runtime verifies the HMAC, the five-minute expiry, and the nonce replay cache, then calls its dispatcher with the verified owner id. A body-level <code>ownerId</code> is compared against the verified owner and never trusted. A mismatch fails with <code>403 OWNER_MISMATCH</code>; a bad token fails with <code>401 BRIDGE_UNAUTHORIZED</code>.</p>
+        <p>Responses are either <code>{ "ok": true, "data": … }</code> or <code>{ "ok": false, "status": 4xx, "error": { "code": "…", "message": "…" } }</code>.</p>
+    </section>
+
+    <section aria-labelledby="read-heading">
+        <h2 id="read-heading">Stub read</h2>
+        <p>Action <code>settings.list</code> against synthetic credentials.</p>
+        <button type="button" id="run-read">Run stub read again</button>
+        <pre id="read-result" aria-live="polite">Not run yet.</pre>
+    </section>
+
+    <section aria-labelledby="write-heading">
+        <h2 id="write-heading">Stub write</h2>
+        <p>Action <code>settings.create</code> adds one synthetic label to the in-memory stub. This is not saved anywhere.</p>
+        <button type="button" id="run-write">Run stub write again</button>
+        <pre id="write-result" aria-live="polite">Not run yet.</pre>
+    </section>
+
+    <section aria-labelledby="binding-heading">
+        <h2 id="binding-heading">What is still unverified</h2>
+        <p>This page cannot prove desktop-side behavior: the real Unix-domain socket, the workspace secret, nonce storage across processes, and the runtime dispatcher are provided by the Muse host. Only the request/response shapes and the rejection rules are documented here.</p>
+    </section>
+</main>
+<script type="module">
+    const SYNTHETIC_OWNER = "owner-demo";
+    const store = [
+        { id: "cred-demo-1", provider: "google_youtube", label: "Synthetic YouTube", status: "incomplete" },
+    ];
+    let writeCount = 0;
+
+    // Synthetic dispatcher: mirrors the bridge dispatcher input, not the real runtime.
+    function dispatch({ ownerId, action, input }) {
+        if (action === "settings.list") {
+            return { credentials: store.map((credential) => ({ ...credential })) };
+        }
+        if (action === "settings.create") {
+            const label = String(input && input.label ? input.label : "").trim();
+            if (!label) {
+                const error = new Error("label is required.");
+                error.code = "VALIDATION_ERROR";
+                error.status = 422;
+                throw error;
+            }
+            writeCount += 1;
+            const created = {
+                id: `cred-stub-${writeCount}`,
+                provider: String(input.provider || "google_youtube"),
+                label,
+                status: "incomplete",
+            };
+            store.push(created);
+            return { ...created };
+        }
+        const error = new Error(`Stub does not implement ${action}.`);
+        error.code = "BRIDGE_UNKNOWN_ACTION";
+        error.status = 400;
+        throw error;
+    }
+
+    function run(action, input) {
+        try {
+            const data = dispatch({ ownerId: SYNTHETIC_OWNER, action, input });
+            return { ok: true, data };
+        } catch (error) {
+            return {
+                ok: false,
+                status: error.status || 500,
+                error: { code: error.code || "BRIDGE_ACTION_FAILED", message: error.message },
+            };
+        }
+    }
+
+    const readResult = document.getElementById("read-result");
+    const writeResult = document.getElementById("write-result");
+
+    function runRead() {
+        readResult.textContent = JSON.stringify(run("settings.list", {}), null, 2);
+    }
+
+    function runWrite() {
+        const result = run("settings.create", { provider: "google_drive", label: `Synthetic Drive ${writeCount + 1}` });
+        writeResult.textContent = JSON.stringify(result, null, 2);
+        runRead();
+    }
+
+    document.getElementById("run-read").addEventListener("click", runRead);
+    document.getElementById("run-write").addEventListener("click", runWrite);
+    runRead();
+    runWrite();
+</script>
+</body>
+</html>
