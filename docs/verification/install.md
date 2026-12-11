@@ -1,0 +1,34 @@
+# Install scenario
+
+Status: verified for the workspace-local installation.
+
+## Executed
+
+```bash
+cd <candidate checkout>
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm test
+pnpm verify:public
+YTVID_MUSE_HOME=<new private directory> node scripts/muse/install.mjs --no-fetch
+node scripts/muse/check.mjs --json
+```
+
+Observed on the development host:
+
+- 95 tests passed (40 contract, 55 integration).
+- Public allowlist check passed (15 allowlist entries, no private files, no
+  credential-like values).
+- Installer created `bootstrap/`, `data/`, `downloads/`, `logs/` with mode 0700
+  and `bootstrap/secrets.env` with mode 0600; `manifest.json` recorded six owned
+  resources.
+- Rerun preserved the secrets file and did not duplicate directories, services,
+  database, or queue identity (`tests/integration/installer.test.ts`).
+- `check.mjs` reported the private state and live Redis/isolated PostgreSQL
+  connections; the local API `/health` still requires a separate API process.
+
+## Not covered here
+
+Guest service activation (`systemctl` inside Muse), the guest PostgreSQL/Redis
+instances, and the real API/worker processes. Those belong to the Muse
+capability check, not to this scenario.

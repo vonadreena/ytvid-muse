@@ -5,6 +5,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defaultRunCommand, formatReport, safeRoot, type Check, type RunCommand } from "./lib.ts";
 import { health } from "./check.ts";
 
@@ -45,11 +46,24 @@ export function scenarioNeedsOperatorAction(scenario: Scenario): string | null {
  * placeholder can never be reported as a pass.
  */
 export async function scenarioEvidence(scenario: Scenario, root: string): Promise<Check> {
-    const evidencePath = join(root, "docs", "verification", `${scenario}.md`);
-    let text: string;
-    try {
-        text = await readFile(evidencePath, "utf8");
-    } catch {
+    // Evidence ships with the candidate revision, so look in the installed
+    // checkout first, then the reviewed source tree, then the workspace root.
+    const candidates = [
+        process.env.YTVID_MUSE_SOURCE ? join(process.env.YTVID_MUSE_SOURCE, "docs", "verification", `${scenario}.md`) : null,
+        join(root, "app", "docs", "verification", `${scenario}.md`),
+        join(fileURLToPath(new URL("../..", import.meta.url)), "docs", "verification", `${scenario}.md`),
+        join(root, "docs", "verification", `${scenario}.md`),
+    ].filter((candidate): candidate is string => candidate !== null);
+    let text: string | null = null;
+    for (const candidate of candidates) {
+        try {
+            text = await readFile(candidate, "utf8");
+            break;
+        } catch {
+            // Try the next evidence location.
+        }
+    }
+    if (text === null) {
         return { name: `${scenario} evidence`, status: "untested", detail: `no record at docs/verification/${scenario}.md` };
     }
     const status = /^-?\s*\**Status:\**\s*(\w+)/im.exec(text)?.[1]?.toLowerCase();
