@@ -23,11 +23,11 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 | Gateway pull extension | Observed (local) | `pnpm test` (18), `pnpm typecheck`, `pnpm deploy:dry-run`; local D1 migrations applied (`0001`–`0003`), and a legacy row inserted before/after `0003` kept `callback_url` plus `delivery_mode='callback'` |
 | Bridge contract and owner rejection | Observed (contract) | `tests/contracts/space-bridge.test.ts`; Muse desktop execution **unproven** |
 | Installer/lifecycle idempotency and secret preservation | Observed | `tests/contracts/lifecycle.test.ts`, isolated `.test-home` install with 0700 directories and preserved `secrets.env` |
-| Publication file set and no history | Observed (candidate) | `pnpm verify:public`, `tests/contracts/publication.test.ts` |
+| Publication file set and no new-repository history | Observed | `pnpm verify:public`, `tests/contracts/publication.test.ts`, `git ls-tree -r --name-only HEAD` (97 files), anonymous `git clone --depth 1` returned the same commit, `git log` count 1 |
 | `google-transport` — credential transport and real upload | Unproven | Requires dedicated Google test identities through Muse secure capture |
 | `space-bridge` — bridge inside Muse desktop | Unproven | Requires a private Space in the guest |
 | `telegram-connect` — Connect through the deployed bot | Blocked | Requires deployment authorization plus operator instance enrollment |
-| `clean-install` — install from the public repository | Blocked | Requires the authorized public `ytvid-muse` push |
+| `clean-install` — install from the public repository | Partially observed | Published candidate `783298ec897c56d004c84a44ebd72eef1f4245c6` at https://github.com/vonadreena/ytvid-muse fetches anonymously with one commit; the skill is present. Fresh-namespace install inside Muse remains unproven |
 | `scheduled-upload` — private delayed upload with desktop closed | Blocked | Depends on clean install and test identities |
 | `recovery` — interrupted upload in the guest | Blocked | Depends on clean install |
 | `power-off` — powered-off local computer | Blocked | Requires the user to power off the local computer while an occurrence is armed; not simulated |
