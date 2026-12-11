@@ -31,7 +31,7 @@ const schedule = `INSERT INTO schedules (owner_id, channel_id, drive_account_id,
 
 test("the initial migration is additive and creates the focused schema without composition tables", async (t) => {
     const { db, applied } = await seeded(t);
-    assert.deepEqual(applied, ["0001_init.sql"]);
+    assert.deepEqual(applied, ["0001_init.sql", "0002_runtime.sql"]);
     const tables = await db.query<{ name: string }>(`SELECT table_name AS name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`);
     const names = tables.map((row) => row.name);
     for (const table of ["channels", "credential_configs", "drive_accounts", "google_connections", "muse_owners", "notification_outbox", "occurrences", "reservations", "schedules", "telegram_bindings", "telegram_link_requests", "upload_checkpoints"]) {

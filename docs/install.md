@@ -44,7 +44,18 @@ idempotent.
      -f packages/shared/src/db/migrations/0001_init.sql
    ```
 
-4. Check real health and capability state:
+4. Run the whole stack locally for testing (workspace PostgreSQL/Redis,
+   migrations, API, worker):
+
+   ```bash
+   export YTVID_MUSE_HOME="$PWD/.runtime-home"
+   pnpm muse:start
+   pnpm muse:status
+   pnpm muse:demo     # synthetic Drive + due schedule + one worker pass
+   pnpm muse:stop
+   ```
+
+5. Check real health and capability state:
 
    ```bash
    node scripts/muse/check.mjs --json

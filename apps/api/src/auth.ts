@@ -19,6 +19,8 @@ export interface MuseAuthOptions {
     now?: () => number;
     maxAgeMs?: number;
     replayCache?: NonceReplayCache;
+    /** Ensures the verified owner exists before owner-scoped writes. */
+    ensureOwner?: (ownerId: string) => Promise<void>;
 }
 
 export type MusePreHandler = (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
@@ -60,5 +62,6 @@ export function createMuseAuth(options: MuseAuthOptions): MusePreHandler {
             return;
         }
         request.museOwnerId = verified.ownerId;
+        await options.ensureOwner?.(verified.ownerId);
     };
 }

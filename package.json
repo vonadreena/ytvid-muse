@@ -14,7 +14,11 @@
     "test:contracts": "node --test \"tests/contracts/*.test.ts\"",
     "test:integration": "node --test \"tests/integration/*.test.ts\"",
     "verify:public": "node scripts/verify-distribution.mjs",
-    "verify:muse": "node scripts/muse/verify.mjs"
+    "verify:muse": "node scripts/muse/verify.mjs",
+    "muse:start": "node scripts/muse/dev.mjs start",
+    "muse:stop": "node scripts/muse/dev.mjs stop",
+    "muse:status": "node scripts/muse/dev.mjs status",
+    "muse:demo": "node scripts/muse/dev.mjs demo"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",

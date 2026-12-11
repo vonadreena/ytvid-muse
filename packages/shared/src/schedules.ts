@@ -82,6 +82,8 @@ export function zonedTimeToUtc(parts: { year: number; month: number; day: number
 /** Next recurrence due strictly after `after`, in the schedule's timezone. */
 export function nextRecurrenceDue(input: { dueAt: Date; timezone: string; recurrence: ScheduleInput["recurrence"]; after: Date }): Date | null {
     if (!input.recurrence || input.recurrence.kind === "none") return null;
+    if (input.recurrence.kind !== "daily" && input.recurrence.kind !== "weekly") return null;
+    if (typeof input.recurrence.time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.recurrence.time)) return null;
     const [hour, minute] = input.recurrence.time.split(":").map(Number);
     let cursor = new Date(Math.max(input.dueAt.getTime(), input.after.getTime()));
     for (let step = 0; step <= 8; step += 1) {

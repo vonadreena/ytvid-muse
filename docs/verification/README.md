@@ -28,7 +28,7 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 | `space-bridge` — bridge inside Muse desktop | Unproven | Requires a private Space in the guest |
 | `telegram-connect` — Connect through the deployed bot | Blocked | Requires deployment authorization plus operator instance enrollment |
 | `clean-install` — install from the public repository | Partially observed | Public repository https://github.com/vonadreena/ytvid-muse. From a fresh anonymous `git clone --depth 1`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test` (95 pass), `pnpm verify:public`, and `node scripts/muse/install.mjs --no-fetch` into a new empty workspace (11 passed, 0 failed, manifest and 0600 secrets created). Fresh-namespace execution inside Muse remains unproven |
-| `scheduled-upload` — private delayed upload with desktop closed | Blocked | Depends on clean install and test identities |
+| `scheduled-upload` — private delayed upload with desktop closed | Partially observed | A synthetic due occurrence completed end-to-end on the local workspace runtime (`pnpm muse:demo`): one occurrence, one private upload, one `upload_success` outbox row. Google identities and Muse desktop closure are still unproven |
 | `recovery` — interrupted upload in the guest | Blocked | Depends on clean install |
 | `power-off` — powered-off local computer | Blocked | Requires the user to power off the local computer while an occurrence is armed; not simulated |
 

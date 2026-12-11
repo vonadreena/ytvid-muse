@@ -29,6 +29,10 @@
     ".data",
     "downloads",
     "logs",
-    "coverage"
+    "coverage",
+    ".runtime-home",
+    "dev-google",
+    "bootstrap",
+    "data"
   ]
 }

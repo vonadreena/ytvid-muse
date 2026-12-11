@@ -32,9 +32,23 @@ async function dueSchedules(db: Db, now: Date): Promise<ScheduleRow[]> {
     );
 }
 
+function normalizeRecurrence(value: unknown): ScheduleRow["recurrence"] {
+    if (value && typeof value === "object" && "kind" in value) return value as ScheduleRow["recurrence"];
+    if (typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value) as unknown;
+            if (parsed && typeof parsed === "object" && "kind" in parsed) return parsed as ScheduleRow["recurrence"];
+        } catch {
+            // fall through to the safe default
+        }
+    }
+    return { kind: "none" };
+}
+
 function normalizeSchedule(row: ScheduleRow): ScheduleRow {
     return {
         ...row,
+        recurrence: normalizeRecurrence(row.recurrence),
         dueAt: asDate(row.dueAt),
         nextRunAt: row.nextRunAt ? asDate(row.nextRunAt) : null,
         createdAt: asDate(row.createdAt),

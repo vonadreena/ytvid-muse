@@ -38,6 +38,28 @@ node scripts/muse/preflight.mjs --json
 pnpm verify:muse -- --scenario install
 ```
 
+## Try it directly on this machine
+
+The installer can run entirely inside a private workspace, with its own
+PostgreSQL cluster and Redis instance — no host services, no Docker:
+
+```bash
+export YTVID_MUSE_HOME="$PWD/.runtime-home"
+pnpm muse:start      # initdb, migrate, start PostgreSQL/Redis/API/worker
+pnpm muse:status     # real health of the workspace processes
+pnpm muse:demo       # create synthetic Drive fixtures + a due schedule,
+                    # run one worker pass, print occurrences/outbox/uploads
+pnpm muse:stop       # stop only this installation
+```
+
+`muse:demo` uses a development-only Google double
+(`apps/worker/src/providers/dev-google.ts`) and refuses to run unless
+`YTVID_MUSE_DEV_GOOGLE=1`. Generated state stays under `$YTVID_MUSE_HOME`
+(`bootstrap/`, `data/`, `downloads/`, `logs/`) and is gitignored.
+
+Real Google connections use the supported secure setup documented in
+`docs/google-setup.md`; the workspace `.env` must never contain tokens.
+
 ## Development
 
 ```bash

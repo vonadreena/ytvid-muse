@@ -27,6 +27,20 @@ Observed on the development host:
 - `check.mjs` reported the private state and live Redis/isolated PostgreSQL
   connections; the local API `/health` still requires a separate API process.
 
+## End-to-end local run (verified)
+
+`pnpm muse:demo` on a fresh `.runtime-home` executed:
+
+1. `initdb` + private PostgreSQL cluster on `127.0.0.1:55432`, Redis on `56379`.
+2. Migrations `0001_init.sql` and `0002_runtime.sql`.
+3. API on `127.0.0.1:4321` and worker processes; `GET /health` returned
+   `{"ok":true,"database":"reachable"}`.
+4. Synthetic Drive fixtures plus one due `single_video` schedule created through
+   the authenticated API.
+5. One worker scan: `{"materialized":1,"claimed":1,"completed":1,"failed":0}`,
+   occurrence `completed`, an `upload_success` notification row, and the uploaded
+   `dev-*.mp4` written by the synthetic provider.
+
 ## Not covered here
 
 Guest service activation (`systemctl` inside Muse), the guest PostgreSQL/Redis
