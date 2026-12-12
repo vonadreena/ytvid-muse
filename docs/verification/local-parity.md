@@ -376,3 +376,43 @@ pnpm verify:public              # {"ok":true,"checkedFiles":15,"errors":[]}
 The remaining provider rows stay blocked by user-supplied Google OAuth client
 credentials and authorized Telegram gateway pull enrollment. No Google consent,
 real upload, Telegram delivery, or powered-off acceptance is claimed.
+
+## Private runtime audit (2026-12-12, installed revision 66e5ca2)
+
+The runtime checkout was updated to `66e5ca28eb856ea3fe0b70b9282a36cc4c612778`
+with the existing guest patch preserved as one sanitized diff. API/worker were
+restarted; four owned units remain active.
+
+```text
+TCP 127.0.0.1:4321/health -> {"ok":true,"database":"reachable","redis":true,"worker":true}
+Unix api.sock /health      -> same
+signed getOverview          -> HTTP 200, health ok
+owned state                 -> one credential label "YouTube Utama" (google_youtube,
+                               incomplete), zero channels/drive accounts/schedules,
+                               Telegram unlinked
+```
+
+Private env name presence (boolean only, values never read):
+
+| Name | Present |
+| --- | --- |
+| `TOKENS_MASTER_KEY` | yes |
+| `GOOGLE_CLIENT_ID` | no |
+| `GOOGLE_CLIENT_SECRET` | no |
+| `GOOGLE_OAUTH_BROKER_URL` | no |
+| `GOOGLE_OAUTH_BROKER_API_KEY` | no |
+| `GOOGLE_OAUTH_INSTALLATION_ID` | no |
+| `GOOGLE_REDIRECT_URI` | no |
+| `TELEGRAM_GATEWAY_URL` | no |
+| `TELEGRAM_INSTANCE_KEY` | no |
+| `TELEGRAM_INSTANCE_SECRET` | no |
+
+Provider testing stopped at this boundary. The Space correctly renders
+`GOOGLE_CLIENT_ID/SECRET belum diatur di env privat runtime` and does not mark a
+channel connected. Supplying these private values is an operator action; they
+must never be pasted into chat, committed, or returned in an action response.
+
+The missing Google values block tasks 1.4, 3.1-3.3, 4.1 live preview, 4.3-4.5
+live lifecycle, 5.1-5.3 live Telegram, 6.1-6.4, and 7.1-7.3. The implementation
+and synthetic regression checks remain available, but the release status stays
+**UNVERIFIED**.
