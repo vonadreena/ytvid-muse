@@ -205,6 +205,7 @@ async function consumeBrokerSession(sessionId: string): Promise<BrokerConsumeRes
         signal: AbortSignal.timeout(15_000),
     });
     const body = (await response.json().catch(() => ({}))) as BrokerConsumeResult;
+    if (response.status === 409) return { status: "pending" };
     if (!response.ok) return { error: body.error || `broker_http_${response.status}` };
     return body;
 }
@@ -439,8 +440,9 @@ async function pollBrokerConsent(context: ApiContext, input: {
         for (let attempt = 0; attempt < 200; attempt += 1) {
             await sleep(3_000);
             const result = await consumeBrokerSession(input.sessionId);
+            if (result.status === "pending") continue;
             if (result.error) return;
-            if (!result.code) continue;
+            if (!result.code) return;
             if (result.provider !== input.provider || result.localState !== input.nonce) return;
             const consumed = await consumePendingState(context, input);
             if (!consumed.ok) return;
@@ -601,8 +603,9 @@ export function registerGoogleOAuthRoutes(app: FastifyInstance, context: ApiCont
         if (pending.length === 0) return sendError(reply, 409, "OAUTH_STATE_INVALID", "This consent request expired. Start Google connection again.");
         const state = pending[0];
         const result = await consumeBrokerSession(sessionId);
+        if (result.status === "pending") return reply.send({ status: "pending" });
         if (result.error) return sendError(reply, 502, "OAUTH_BROKER_FAILED", "Google consent did not complete. Start the connection again.");
-        if (!result.code) return reply.send({ status: "pending" });
+        if (!result.code) return sendError(reply, 502, "OAUTH_BROKER_FAILED", "Google consent did not return a code.");
         if (result.provider !== state.provider || result.localState !== state.nonce) {
             return sendError(reply, 409, "OAUTH_BINDING_MISMATCH", "The consent result does not belong to this request.");
         }

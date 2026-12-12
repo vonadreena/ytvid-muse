@@ -10,14 +10,20 @@ export const MUSE_ACTION_CONTRACT_VERSION = "muse.actions.v1" as const;
 export type MuseActionName =
     | "settings.list"
     | "settings.create"
+    | "settings.connect"
+    | "settings.connectionStatus"
     | "channels.list"
     | "channels.add"
     | "channels.disconnect"
+    | "schedule.list"
+    | "schedule.details"
     | "schedule.create"
     | "schedule.update"
     | "schedule.pause"
     | "schedule.start"
-    | "schedule.preview";
+    | "schedule.cancel"
+    | "schedule.preview"
+    | "drive.list";
 
 export interface MuseAction {
     version: typeof MUSE_ACTION_CONTRACT_VERSION;
@@ -40,6 +46,27 @@ export interface ScheduleDraft {
     dueAt: string;
     recurrence?: { kind: "none" } | { kind: "daily"; time: string } | { kind: "weekly"; weekday: number; time: string };
     name?: string;
+    sourceConfig?: {
+        videoSourceMode: "single_video";
+        fullDrive: { folderUrl: string; driveAccountId: string };
+    };
+    ytTags?: string[];
+    ytVisibility?: "public" | "unlisted" | "private";
+    ytCategoryId?: string;
+    ytMadeForKids?: boolean;
+    ytAiGenerated?: boolean;
+    ytPlaylistName?: string;
+    publishAt?: string;
+    publishMode?: "one_time" | "recurring";
+    recurringConfig?: {
+        frequency: "daily" | "weekly" | "custom";
+        intervalHours?: number;
+        weekdays?: number[];
+        timeSlot: string;
+        endMode: "never" | "after_count" | "until_date";
+        endValue?: number | string;
+    };
+    uploadStrategy?: "immediate" | "before_publish";
 }
 
 function action(name: MuseActionName, input: object = {}): MuseAction {
@@ -52,6 +79,26 @@ export function settingsList(): MuseAction {
 
 export function settingsCreate(input: { provider: CredentialProvider; label: string }): MuseAction {
     return action("settings.create", input);
+}
+
+export function settingsConnect(input: { credentialId: string }): MuseAction {
+    return action("settings.connect", input);
+}
+
+export function settingsConnectionStatus(input: { credentialId: string; sessionId: string }): MuseAction {
+    return action("settings.connectionStatus", input);
+}
+
+export function driveList(): MuseAction {
+    return action("drive.list");
+}
+
+export function scheduleList(): MuseAction {
+    return action("schedule.list");
+}
+
+export function scheduleDetails(input: { id: string }): MuseAction {
+    return action("schedule.details", input);
 }
 
 export function channelsList(): MuseAction {
@@ -80,6 +127,10 @@ export function schedulePause(input: { id: string }): MuseAction {
 
 export function scheduleStart(input: { id: string }): MuseAction {
     return action("schedule.start", input);
+}
+
+export function scheduleCancel(input: { id: string }): MuseAction {
+    return action("schedule.cancel", input);
 }
 
 export function schedulePreview(input: ScheduleDraft): MuseAction {

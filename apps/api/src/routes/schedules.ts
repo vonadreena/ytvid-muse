@@ -353,12 +353,30 @@ async function ownedRefExists(
 export function registerScheduleRoutes(app: FastifyInstance, context: ApiContext): void {
     const { db } = context;
 
-    app.get("/schedules", async (request, reply) => {
+    app.get<{ Querystring: { search?: string; status?: string; limit?: string; offset?: string } }>("/schedules", async (request, reply) => {
+        const ownerId = request.museOwnerId;
+        const search = readText(request.query.search);
+        const status = readText(request.query.status);
+        const limit = Math.min(Math.max(Number(request.query.limit) || 100, 1), 200);
+        const offset = Math.max(Number(request.query.offset) || 0, 0);
+        const clauses = ["owner_id = $1"];
+        const params: unknown[] = [ownerId];
+        if (search) {
+            params.push(`%${search.replace(/[%_]/g, "\$&")}%`);
+            clauses.push(`(name ILIKE $${params.length} OR title ILIKE $${params.length} OR description ILIKE $${params.length})`);
+        }
+        if (status && ["active", "paused", "completed", "failed"].includes(status)) {
+            params.push(status);
+            clauses.push(`status = $${params.length}`);
+        }
+        const count = await db.query<{ total: number }>(`SELECT count(*)::int AS total FROM schedules WHERE ${clauses.join(" AND ")}`, params);
+        params.push(limit, offset);
         const rows = await db.query<ScheduleRow>(
-            `SELECT ${SCHEDULE_COLUMNS} FROM schedules WHERE owner_id = $1 ORDER BY created_at DESC, id ASC`,
-            [request.museOwnerId],
+            `SELECT ${SCHEDULE_COLUMNS} FROM schedules WHERE ${clauses.join(" AND ")}
+             ORDER BY created_at DESC, id ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+            params,
         );
-        return reply.send({ schedules: rows.map(toScheduleView) });
+        return reply.send({ schedules: rows.map(toScheduleView), total: count[0]?.total ?? 0, limit, offset });
     });
 
     app.get<{ Params: { id: string } }>("/schedules/:id", async (request, reply) => {
@@ -543,6 +561,68 @@ export function registerScheduleRoutes(app: FastifyInstance, context: ApiContext
         );
         if (rows.length === 0) return sendError(reply, 404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
         return reply.send(toScheduleView(rows[0]));
+    });
+
+    app.post<{ Params: { id: string } }>("/schedules/:id/upload-now", async (request, reply) => {
+        const ownerId = request.museOwnerId;
+        const { id } = request.params;
+        if (!isUuid(id)) return sendError(reply, 404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+        const schedule = await db.query<ScheduleRow>(
+            `SELECT ${SCHEDULE_COLUMNS} FROM schedules WHERE id = $1 AND owner_id = $2`,
+            [id, ownerId],
+        );
+        if (schedule.length === 0) return sendError(reply, 404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+        const pending = await db.query<{ id: string }>(
+            `SELECT id FROM occurrences WHERE schedule_id = $1 AND owner_id = $2 AND status = 'pending' LIMIT 1`,
+            [id, ownerId],
+        );
+        if (pending.length > 0) {
+            return reply.send({ queued: true, occurrenceId: pending[0].id, created: false });
+        }
+        const rows = await db.query<{ id: string }>(
+            `INSERT INTO occurrences (schedule_id, owner_id, due_at, status)
+             VALUES ($1, $2, $3, 'pending')
+             RETURNING id`,
+            [id, ownerId, new Date(context.now()).toISOString()],
+        );
+        return reply.send({ queued: true, occurrenceId: rows[0].id, created: true });
+    });
+
+    app.post<{ Params: { id: string } }>("/schedules/:id/retry", async (request, reply) => {
+        const ownerId = request.museOwnerId;
+        const { id } = request.params;
+        if (!isUuid(id)) return sendError(reply, 404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+        const failed = await db.query<{ id: string }>(
+            `SELECT id FROM occurrences WHERE schedule_id = $1 AND owner_id = $2 AND status = 'failed'
+             ORDER BY due_at DESC LIMIT 1`,
+            [id, ownerId],
+        );
+        if (failed.length === 0) return sendError(reply, 409, "NO_FAILED_OCCURRENCE", "There is no failed occurrence to retry.");
+        await db.query(
+            `UPDATE occurrences SET status = 'pending', claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
+                error_code = NULL, error_message = NULL, updated_at = now()
+             WHERE id = $1 AND owner_id = $2`,
+            [failed[0].id, ownerId],
+        );
+        return reply.send({ queued: true, occurrenceId: failed[0].id });
+    });
+
+    app.delete<{ Params: { id: string } }>("/schedules/:id", async (request, reply) => {
+        const ownerId = request.museOwnerId;
+        const { id } = request.params;
+        if (!isUuid(id)) return sendError(reply, 404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+        const active = await db.query(
+            `SELECT id FROM occurrences WHERE schedule_id = $1 AND owner_id = $2
+             AND status IN ('claimed', 'downloading', 'uploading', 'finalizing') LIMIT 1`,
+            [id, ownerId],
+        );
+        if (active.length > 0) return sendError(reply, 409, "SCHEDULE_BUSY", "An upload is running; stop it after it finishes before deleting.");
+        const rows = await db.query(
+            `DELETE FROM schedules WHERE id = $1 AND owner_id = $2 RETURNING id`,
+            [id, ownerId],
+        );
+        if (rows.length === 0) return sendError(reply, 404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+        return reply.send({ deleted: true });
     });
 
     app.post<{ Params: { id: string } }>("/schedules/:id/cancel", async (request, reply) => {
