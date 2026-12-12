@@ -343,3 +343,36 @@ asserts the exact owned schedule/owner passed before provider operations.
 These tests complete the synthetic isolation contract in task 3.4; they do not
 complete live consent, setup or private upload acceptance. Those gates remain
 blocked under tasks 3.1/3.2/3.3/7.1.
+
+## Installed upgrade and direct UI observation (2026-12-12)
+
+The existing Space/runtime was upgraded in place to public revision
+`9f94826359b4d0cf657973fcb982f388a8849a5e`. The guest preserved its private
+state, keys, four owned units, Unix/TCP listeners, and the existing Space. Only
+additive migrations were applied: `0005_oauth_pending.sql` after the already
+reviewed `0003`/`0004`. The worker heartbeat remained fresh.
+
+Directly observed through Muse desktop:
+
+| Check | Result |
+| --- | --- |
+| Runtime health | TCP and Unix `/health` both report database reachable, Redis true, worker true |
+| Signed `getOverview` | HTTP 200; owned collections empty, Telegram unlinked |
+| Header destinations | Channels, Schedules, Settings all navigate after the updated Space build; runtime footer remains normal-flow |
+| Settings credential create | Created non-secret label `YouTube Utama`; provider card shows one label, zero channels |
+| Google connect without client | `GOOGLE_CLIENT_ID/SECRET belum diatur di env privat runtime`; no fabricated connection |
+| Scheduled menu | Counts 0; search/status controls and New schedule form render; channel/Drive selects are empty until consent |
+| Source preview endpoint | Unauthenticated/unsupported live request returned 404 in the prior build; authenticated local test now covers the selected folder path |
+| Space build | Builder reported TypeScript/build success and desktop/mobile tab checks |
+
+Local regression after the parity backend changes:
+
+```sh
+pnpm lint                       # exit 0
+pnpm test                       # 187 pass, 0 fail
+pnpm verify:public              # {"ok":true,"checkedFiles":15,"errors":[]}
+```
+
+The remaining provider rows stay blocked by user-supplied Google OAuth client
+credentials and authorized Telegram gateway pull enrollment. No Google consent,
+real upload, Telegram delivery, or powered-off acceptance is claimed.

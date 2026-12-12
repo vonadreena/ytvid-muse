@@ -24,11 +24,11 @@ Scenario ids match `pnpm verify:muse --scenario <id>`: `install`, `space-bridge`
 | Bridge contract and owner rejection | Observed (contract) | `tests/contracts/space-bridge.test.ts`; Muse desktop execution **unproven** |
 | Installer/lifecycle idempotency and secret preservation | Observed | `tests/contracts/lifecycle.test.ts`, isolated `.test-home` install with 0700 directories and preserved `secrets.env` |
 | Publication file set and new-repository history | Observed | `pnpm verify:public`, `tests/contracts/publication.test.ts`, `git ls-tree -r --name-only 783298e` (97 files), anonymous `git clone --depth 1` of the public repository, `git rev-list --count 783298e` = 1 |
-| `google-transport` — credential transport and real upload | Unproven | Requires dedicated Google test identities through Muse secure capture |
-| `space-bridge` — bridge inside Muse desktop | Unproven | Requires a private Space in the guest |
+| `google-transport` — credential transport and real upload | Blocked | Installed revision `9f94826` reaches OAuth start and returns `GOOGLE_CLIENT_ID/SECRET` missing; no consent or upload observed |
+| `space-bridge` — bridge inside Muse desktop | Observed (read/write) | Existing private Space, signed `getOverview` 200, credential label mutation persisted; live forged-owner rejection still not exercised |
 | `telegram-connect` — Connect through the deployed bot | Blocked | Requires deployment authorization plus operator instance enrollment |
 | `clean-install` — install from the public repository | Partially observed | Public repository https://github.com/vonadreena/ytvid-muse. From a fresh anonymous `git clone --depth 1`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test` (95 pass), `pnpm verify:public`, and `node scripts/muse/install.mjs --no-fetch` into a new empty workspace (11 passed, 0 failed, manifest and 0600 secrets created). Fresh-namespace execution inside Muse remains unproven |
-| `scheduled-upload` — private delayed upload with desktop closed | Partially observed | A synthetic due occurrence completed end-to-end on the local workspace runtime (`pnpm muse:demo`): one occurrence, one private upload, one `upload_success` outbox row. Google identities and Muse desktop closure are still unproven |
+| `scheduled-upload` — private delayed upload with desktop closed | Blocked | UI and scheduler are installed, but no Google channel/Drive consent or dedicated synthetic Drive video exists |
 | `recovery` — interrupted upload in the guest | Blocked | Depends on clean install |
 | `power-off` — powered-off local computer | Blocked | Requires the user to power off the local computer while an occurrence is armed; not simulated |
 
