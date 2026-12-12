@@ -1,57 +1,98 @@
-# Google configuration and consent status
+# Google configuration and consent
 
-Status: blocked at secure capture. This document distinguishes the intended
-local-parity workflow from the installed label-only implementation.
+Status: implementation ready; live consent blocked until the private Google
+OAuth client is configured. This document is the operator setup for the
+single-user Muse installation.
 
-## Required workflow
+## Configuration boundary
 
-The `align-muse-single-video-local-workflows` change requires independent owned
-YouTube and Drive OAuth application configurations, encrypted private values,
-active/default and YouTube capacity/deletion guards. Safe reads return masked
-indicators only. Consent must derive account/channel identity and use the
-existing broker only after a supported return to the same requesting Space is
-proved. Typed identifiers, saved labels and healthy services are not grants.
+The OAuth application client is supplied once through the private runtime
+environment, never through the Space, chat, action arguments, logs, or the public
+repository:
 
-## Verified capture blocker
+```text
+GOOGLE_CLIENT_ID=<desktop/web OAuth client id>
+GOOGLE_CLIENT_SECRET=<OAuth client secret>
+TOKENS_MASTER_KEY=<64 hex characters>
+```
 
-Read-only guest inspection of the existing native Settings panel found only a
-credential-label input. Native `createCredential` accepts provider and label;
-privileged request bodies are rebuilt from known fields. There is no secret
-capture field or capture operation in the existing 17-action contract.
+On the first `Connect Google` request for a credential, the runtime copies the
+client id/secret into that credential row encrypted with `TOKENS_MASTER_KEY`.
+Later requests use the encrypted per-credential values. A Space read never
+returns them. There is deliberately no client-secret field in the Space.
 
-Guest documentation `~/docs/privacy-and-credentials.md` describes Secure Vault
-entry for website login and prohibits disclosing stored values to the agent.
-`~/docs/connectors.md` describes hosted connector enrollment and provider request
-surrogates. Inspection of the installed Space SDK and `~/docs/spaces.md` found
-no documented server-side vault delivery API for OAuth application client
-configuration. Connector/browser access does not prove this delivery exists.
-Agent action arguments appear in the transcript; client action payload logging
-has not been proved absent. A password input alone supplies neither guarantee.
+## Consent transport
 
-Until supported capture is proved, the existing API rejects clientId,
-clientSecret, token fields and unknown opaque-handle fields with
-`SECRET_NOT_ACCEPTED`. The native form must remain label-only. Do not ask users
-to paste credentials, authorize codes or tokens into chat, action arguments or
-environment files; do not import PC configuration. No new broker, Space or
-callback service is a substitute for this prerequisite.
+The installed installation uses the existing public OAuth broker when these
+private values are present:
 
-The missing capability is documented owner-bound capture that a trusted local
-runtime can consume through an opaque handle or equivalent provider proxy,
-without exposing values to agents, transcripts or action logs. Its ownership,
-expiry/replay and request/response logging guarantees must be inspectable before
-wiring native Settings to credential writes. Do not invent an endpoint or assume
-that a host-side password field provides this capability.
+```text
+GOOGLE_OAUTH_BROKER_URL=https://auth.nganuin.com
+GOOGLE_OAUTH_BROKER_API_KEY=<installation broker key>
+GOOGLE_OAUTH_INSTALLATION_ID=<unique 3-64 character id>
+```
 
-## Existing implementation is not a supported consent return
+The Google Cloud OAuth client must authorize the broker redirect URIs:
 
-The current runtime still contains global environment-based Google configuration
-and a PC-loopback callback. Those are legacy implementation facts, not setup
-instructions for this cloud installation. They do not satisfy the new per-config
-contract or prove that a user's browser can return to the Muse guest. The
-existing broker's session/consume behavior and authorized access remain task
-3.2's separate proof obligation after secure capture is available.
+```text
+https://auth.nganuin.com/channels/auth/google/callback
+https://auth.nganuin.com/drive/auth/google/callback
+```
 
-Source policy/deletion helpers and synthetic tests have been copied locally for
-task 3.1, but complete CRUD and native secure-input integration remain incomplete.
-No account consent, encrypted production credential or provider identity is
-verified by the current tests.
+Flow:
+
+1. Settings creates a non-secret credential label and calls
+   `GET /oauth/google/start?credentialId=<id>`.
+2. The runtime creates a one-time broker session and returns its `url`,
+   `sessionId`, and `mode: "broker"`.
+3. The user opens the URL and completes Google consent. The broker stores the
+   one-time code and redirects to the guest callback if reachable.
+4. The runtime polls the broker session, validates the signed local state and
+   provider, consumes the code once, exchanges it, and verifies the account
+   identity.
+5. YouTube creates the owned channel row from `youtube/v3/channels?mine=true`;
+   Drive creates the owned account from the verified account email. The
+   connection stores `grant_verified_at`, granted scopes, authorizing email, and
+   its own `connection_ref`; tokens are encrypted and keyed by that reference.
+6. `GET /oauth/google/status?credentialId=<id>&sessionId=<id>` returns
+   `pending` until the code is stored. A broken browser redirect does not lose
+   the consent because the broker retains the code and the runtime polls it.
+
+Without broker configuration the runtime falls back to a direct loopback
+callback. That mode only works when the browser can reach the guest's
+`GOOGLE_REDIRECT_URI`; a separate local PC browser cannot.
+
+## Required Google Cloud setup
+
+1. Create an OAuth client in the user's project with the Drive read scope and
+   YouTube upload/channel identity scopes.
+2. Add the broker redirect URIs above.
+3. Put the client id/secret and broker values into the private runtime
+   `bootstrap/runtime.env` (mode 600) inside the guest. Do not paste them into
+   the Muse conversation or commit them.
+4. Restart only the owned API service and verify `/health` over TCP and the Unix
+   socket.
+5. In Settings create `google_youtube` and `google_drive` labels and press
+   `Hubungkan Google` for each. The verified channel and Drive account appear
+   automatically in Channels and the schedule selectors.
+
+## Current blocker
+
+The installed runtime reports:
+
+```text
+Google belum terhubung: GOOGLE_CLIENT_ID/SECRET belum diatur di env privat runtime.
+```
+
+No Google consent, channel identity, Drive account, or upload is verified until
+the operator supplies that private client configuration. Do not ask for the
+values in chat and do not substitute typed channel ids for a verified grant.
+
+## Safety
+
+- Tokens are AES-256-GCM encrypted at rest and never returned to the Space.
+- The worker resolves the schedule's owner/channel/Drive/credential on every
+  operation; there is no global latest-account fallback.
+- Refresh rotation is persisted against the exact selected connection; a
+  revoked or rebound connection fails closed.
+- Test uploads must use a dedicated private channel and synthetic Drive folder.
