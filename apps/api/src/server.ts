@@ -7,6 +7,7 @@ import { registerChannelRoutes } from "./routes/channels.ts";
 import { registerDriveAccountRoutes } from "./routes/drive-accounts.ts";
 import { registerGoogleOAuthRoutes } from "./providers/google-oauth.ts";
 import { registerScheduleRoutes } from "./routes/schedules.ts";
+import { registerPreviewRoutes } from "./routes/preview.ts";
 import { registerSettingsRoutes } from "./routes/settings.ts";
 import { registerTelegramRoutes } from "./routes/telegram.ts";
 import { createNonceReplayCache } from "../../muse-space/bridge.ts";
@@ -19,6 +20,8 @@ export interface CreateServerOptions {
     /** Public bot username only; a bot token is never accepted here. */
     botUsername?: string;
     telegramInstanceKey?: string;
+    telegramGatewayUrl?: string;
+    telegramInstanceSecret?: string;
     logger?: boolean;
 }
 
@@ -54,6 +57,8 @@ export function createServer(options: CreateServerOptions): FastifyInstance {
         now,
         botUsername: options.botUsername ?? process.env.TELEGRAM_BOT_USERNAME ?? "",
         telegramInstanceKey: options.telegramInstanceKey ?? process.env.MUSE_INSTANCE_KEY ?? "local",
+        telegramGatewayUrl: options.telegramGatewayUrl ?? process.env.TELEGRAM_GATEWAY_URL ?? "",
+        telegramInstanceSecret: options.telegramInstanceSecret ?? process.env.TELEGRAM_INSTANCE_SECRET ?? "",
     };
 
     const authenticate = createMuseAuth({
@@ -64,8 +69,9 @@ export function createServer(options: CreateServerOptions): FastifyInstance {
             await options.db.query(`INSERT INTO muse_owners (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`, [ownerId]);
         },
     });
-    // Liveness is non-secret and carries no owner data; every other route
-    // requires a verified Muse context.
+    // Preserve the existing DB-based health status contract. Recovery readiness
+    // must additionally require database === "reachable", redis === true and
+    // worker === true; HTTP 200 / ok alone does not establish full readiness.
     app.get("/health", async (_request, reply) => {
         let database = false;
         let worker = false;
@@ -87,7 +93,10 @@ export function createServer(options: CreateServerOptions): FastifyInstance {
     app.addHook("preHandler", async (request, reply) => {
         // Liveness and the browser consent callback carry no owner credential;
         // the callback is authorized by the signed OAuth state instead.
-        if (request.routeOptions.url === "/health" || request.routeOptions.url === "/oauth/google/callback") return;
+        if (request.routeOptions.url === "/health"
+            || request.routeOptions.url === "/oauth/google/callback"
+            || request.routeOptions.url === "/channels/auth/google/callback"
+            || request.routeOptions.url === "/drive/auth/google/callback") return;
         return authenticate(request, reply);
     });
 
@@ -95,6 +104,7 @@ export function createServer(options: CreateServerOptions): FastifyInstance {
     registerChannelRoutes(app, context);
     registerDriveAccountRoutes(app, context);
     registerScheduleRoutes(app, context);
+    registerPreviewRoutes(app, context);
     registerTelegramRoutes(app, context);
     registerGoogleOAuthRoutes(app, context);
     return app;

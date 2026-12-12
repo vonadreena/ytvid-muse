@@ -116,3 +116,40 @@ export interface NotificationOutboxRow {
     lastError: string | null;
     createdAt: Date;
 }
+
+/** Full compatibility projections; legacy route projections above remain valid. */
+export interface CredentialConfiguration extends CredentialConfig {
+    clientIdEncrypted: string | null;
+    clientSecretEncrypted: string | null;
+    isActive: boolean;
+    isDefault: boolean;
+    maxChannels: number;
+}
+export interface GrantVerification {
+    grantVerifiedAt: Date | null;
+    grantedScopes: string[];
+    authorizingEmail: string | null;
+}
+export interface VerifiedGoogleConnection extends GoogleConnection, GrantVerification {
+    connectionRef: string | null;
+}
+export interface CompatibleScheduleRow extends ScheduleRow {
+    sourceConfig: import('../validators/schedule.ts').SingleVideoSourceConfig | null;
+    ytCategoryId: string | null;
+    ytMadeForKids: boolean | null;
+    ytAiGenerated: boolean | null;
+    ytPlaylistName: string | null;
+    publishMode: 'one_time' | 'recurring' | null;
+    recurringConfig: import('../utils/recurring.ts').RecurringConfig | null;
+    uploadStrategy: 'immediate' | 'before_publish' | null;
+    completedRunCount: number;
+}
+export interface TelegramNotificationPreferences {
+    ownerId: string;
+    enabled: boolean;
+    threshold: number;
+    categories: Array<'video' | 'thumbnail' | 'title' | 'description'>;
+    scheduleFailedEnabled: boolean;
+    uploadSucceededEnabled: boolean;
+    updatedAt: Date;
+}

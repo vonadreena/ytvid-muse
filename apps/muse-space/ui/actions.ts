@@ -3,6 +3,7 @@
  * Actions are bridge bodies: the local runtime injects the verified owner.
  */
 import type { BridgeRequest, BridgeResponse } from "../bridge.ts";
+import type { ConnectionStatus } from "./connection.ts";
 
 export const MUSE_ACTION_CONTRACT_VERSION = "muse.actions.v1" as const;
 
@@ -201,6 +202,8 @@ export interface ScheduleMenuState extends MenuState<{ schedules: ScheduleView[]
 }
 
 export interface MuseUiState {
+    /** Optional for existing hosts; only verified readiness enables mutations. */
+    connection?: ConnectionStatus;
     settings: MenuState<{ credentials: CredentialView[] }>;
     channels: MenuState<{ channels: ChannelView[] }>;
     schedule: ScheduleMenuState;

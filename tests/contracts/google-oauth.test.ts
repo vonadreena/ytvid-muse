@@ -3,12 +3,12 @@ import { createHmac, randomBytes } from "node:crypto";
 import test from "node:test";
 import { pgliteAdapter } from "@ytvid-muse/shared/db/client";
 import { createTestDatabase } from "@ytvid-muse/shared/db/testing";
-import { encryptSecret } from "@ytvid-muse/shared";
 import type { ApiContext } from "../../apps/api/src/context.ts";
 import { exchangeCode, refreshAccessToken, verifyState } from "../../apps/api/src/providers/google-oauth.ts";
+import { seedGoogleSchedule } from "../helpers/google-bindings.ts";
 import { createDbCredentialFacade } from "../../apps/worker/src/providers/db-credentials.ts";
 
-const context = { db: {} as never, now: () => Date.now(), botUsername: "", telegramInstanceKey: "test" } satisfies ApiContext;
+const context = { db: {} as never, now: () => Date.now(), botUsername: "", telegramInstanceKey: "test", telegramGatewayUrl: "", telegramInstanceSecret: "" } satisfies ApiContext;
 
 function withSecret(t: { after(fn: () => Promise<void>): void }): string {
     const previous = process.env.MUSE_BRIDGE_SECRET;
@@ -57,32 +57,27 @@ test("the credential facade decrypts, refreshes expired tokens once, and fails c
     const { database } = await createTestDatabase();
     t.after(() => database.close());
     const db = pgliteAdapter(database);
-    await db.query(`INSERT INTO muse_owners (id) VALUES ('owner-a')`);
-    await db.query(
-        `INSERT INTO google_oauth_tokens (connection_ref, owner_id, access_token_ciphertext, refresh_token_ciphertext, expires_at)
-         VALUES ('conn-1', 'owner-a', $1, $2, now() + interval '1 hour')`,
-        [encryptSecret("live-token"), encryptSecret("refresh-token")],
-    );
-    const facade = createDbCredentialFacade({ db, clientId: "id", clientSecret: "secret" });
-    assert.deepEqual(await facade.authorize({ connectionRef: "conn-1", url: "https://www.googleapis.com" }), {
+    const graph = await seedGoogleSchedule(db, "owner-a", "facade");
+    const binding = graph.drive;
+    const facade = createDbCredentialFacade({ db, binding });
+    assert.deepEqual(await facade.authorize({ connectionRef: binding.connectionRef, url: "https://www.googleapis.com/drive/v3/files/test" }), {
         header: "authorization",
-        value: "Bearer live-token",
+        value: "Bearer facade-google_drive-access",
     });
-    await assert.rejects(() => facade.authorize({ connectionRef: "missing", url: "https://www.googleapis.com" }), /GOOGLE_NOT_CONNECTED/);
+    await assert.rejects(() => facade.authorize({ connectionRef: "missing", url: "https://www.googleapis.com/drive/v3/files/test" }), /GOOGLE_BINDING_CHANGED/);
 
-    await db.query(`UPDATE google_oauth_tokens SET expires_at = now() - interval '1 hour' WHERE connection_ref = 'conn-1'`);
+    await db.query(`UPDATE google_oauth_tokens SET expires_at = now() - interval '1 hour' WHERE connection_ref = $1`, [binding.connectionRef]);
     let refreshes = 0;
     const refreshed = createDbCredentialFacade({
         db,
-        clientId: "id",
-        clientSecret: "secret",
+        binding,
         fetchImpl: (async () => {
             refreshes += 1;
             return new Response(JSON.stringify({ access_token: "fresh-token", expires_in: 3600 }), { status: 200 });
         }) as typeof fetch,
     });
-    assert.equal((await refreshed.authorize({ connectionRef: "conn-1", url: "https://www.googleapis.com" })).value, "Bearer fresh-token");
+    assert.equal((await refreshed.authorize({ connectionRef: binding.connectionRef, url: "https://www.googleapis.com/drive/v3/files/test" })).value, "Bearer fresh-token");
     assert.equal(refreshes, 1);
-    assert.equal((await refreshed.authorize({ connectionRef: "conn-1", url: "https://www.googleapis.com" })).value, "Bearer fresh-token");
+    assert.equal((await refreshed.authorize({ connectionRef: binding.connectionRef, url: "https://www.googleapis.com/drive/v3/files/test" })).value, "Bearer fresh-token");
     assert.equal(refreshes, 1);
 });

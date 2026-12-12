@@ -49,3 +49,31 @@ bot token or chat ID.
 Success and terminal-failure notifications are queued in `notification_outbox`
 and delivered through `POST /send` with the instance secret. Delivery retries
 never re-run an upload, and only the binding for the occurrence's owner is used.
+
+## Current local-parity prerequisite evidence
+
+At 2026-12-12T15:31:02.530Z, a non-mutating GET of the documented existing
+public gateway's `/health` returned HTTP 200, ok true, botConfigured true and
+supportsPullLinks false. This is current capability evidence, not enrollment.
+Read-only guest discovery found all four Telegram configuration values absent
+or empty and no instance registration installed. No link or test message was
+sent and no shared-service mutation was made.
+
+The operator prerequisite remains the reviewed existing-gateway pull rollout
+in docs/telegram-gateway-rollout.md, preserving legacy callback instances and
+the same bot, followed by isolated pull-mode enrollment. Its production rollout
+and control-plane actions require separate authorization; implementation apply
+and healthy local services do not authorize them. Do not place shared
+provisioning credentials in the installer, use PC bindings or create another bot.
+
+Preflight now bounds health reads to eight seconds, rejects redirects/unsafe
+configured URLs, requires strict boolean capability flags and bot health, and
+redacts failed-request details. A local instance secret's presence does not
+verify enrollment. The Telegram CLI returns exit 2 for untested prerequisites,
+exit 1 for failed checks and exit 0 only for verified checks. The current CLI
+cannot verify an operator registration from secret presence alone.
+
+Task 5.1 remains incomplete: complete automatic preparation through approved
+per-instance setup, private integration adapters and installed native behavior
+is not established. The synthetic bootstrap tests verify blocked/diagnostic
+behavior only. Downstream real linking/delivery remains gated by enrollment.

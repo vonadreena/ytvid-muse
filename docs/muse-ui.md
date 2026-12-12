@@ -130,3 +130,38 @@ There is no optimistic success and no fabricated data.
   local runtime and never appear in bridge data or rendered HTML.
 - The context token is owned by the host page and is not part of `MuseUiState`,
   so rendering can never leak it.
+
+## Local application visual reference (2026-12-12)
+
+The approved layout follows the local ytvid application for the three supported
+menus. Navigation order is Channels, Schedules, Settings. The reusable semantic
+renderer is `apps/muse-space/ui/render.ts`; its host must load
+`apps/muse-space/ui/layout.css` once, or bundle that stylesheet with the Space
+client. The stylesheet is scoped to `.ytvid-app` and has no external resources.
+It uses the original dark HSL tokens, purple accent, 18px outer corners,
+section cards and labelled controls. Channels, Schedules and Settings are always
+in the header; no internal application sidebar or drawer is needed. Hash
+navigation keeps existing section IDs and action payloads intact. Narrow
+screens wrap all three visible destinations with keyboard focus treatment.
+Runtime information follows main content in a normal-flow footer, so long
+forms cannot be covered by it. `renderMuseUi(state, runtimeSnapshot)` accepts
+component booleans projected from the host's existing signed overview read.
+Omitting that snapshot renders unverified components; stale observations are
+labelled stale during recovery. No additional polling is introduced.
+
+The installed native Space has its own generated frontend and must be edited
+through Muse's existing-Space workflow using these references. A source-only
+renderer update is not proof that the installed Space changed. Its live
+version, runtime checks, keyboard and viewport observations belong in
+`docs/verification/ui.md`. No provider connection or upload acceptance is
+implied by this visual refinement.
+
+
+## Local-parity shell implementation (task 1.2)
+
+The reusable shell is updated; native matching changes and direct acceptance
+are pending. Keep the host's mounted controls and draft state during overview
+updates. Do not replace the full rendered HTML on each read. Footer connection
+status and freshness use the same monitor as mutation enablement. Contextual
+field errors remain next to their controls; the runtime recovery notice lives
+in the footer. Existing native 17 action names and signed transport are preserved.

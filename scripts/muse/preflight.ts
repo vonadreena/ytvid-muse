@@ -80,20 +80,25 @@ export async function checkTelegram(options: { gatewayUrl?: string; fetchImpl?: 
         return [{ name: "Telegram gateway readiness", status: "untested", detail: "TELEGRAM_GATEWAY_URL is not configured; configure the existing gateway URL" }];
     }
     try {
-        const response = await fetchImpl(`${gatewayUrl.replace(/\/$/, "")}/health`);
-        const body = (await response.json().catch(() => null)) as { ok?: boolean; botConfigured?: boolean; supportsPullLinks?: boolean } | null;
+        const url = new URL(gatewayUrl);
+        if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw new Error("invalid gateway configuration");
+        const response = await fetchImpl(`${gatewayUrl.replace(/\/$/, "")}/health`, {
+            method: "GET", redirect: "error", signal: AbortSignal.timeout(8000),
+        });
+        const body = (await response.json().catch(() => null)) as { ok?: unknown; botConfigured?: unknown; supportsPullLinks?: unknown } | null;
+        const healthy = response.ok && body?.ok === true;
         checks.push({
             name: "Telegram gateway readiness",
-            status: response.ok && body?.ok ? "passed" : "failed",
-            detail: `HTTP ${response.status}; botConfigured=${Boolean(body?.botConfigured)}; supportsPullLinks=${Boolean(body?.supportsPullLinks)}`,
+            status: healthy && body?.botConfigured === true ? "passed" : "failed",
+            detail: `HTTP ${response.status}; botConfigured=${body?.botConfigured === true}; supportsPullLinks=${body?.supportsPullLinks === true}`,
         });
         checks.push({
             name: "Telegram pull delivery capability",
-            status: body?.supportsPullLinks ? "passed" : "failed",
-            detail: body?.supportsPullLinks ? "the existing gateway advertises pull link completions" : "gateway does not advertise pull support; an authorized gateway extension is required",
+            status: healthy && body?.supportsPullLinks === true ? "passed" : "failed",
+            detail: healthy && body?.supportsPullLinks === true ? "the existing gateway advertises pull link completions" : "gateway lacks verified pull support; the reviewed existing-gateway rollout requires separate authorization",
         });
-    } catch (error) {
-        checks.push({ name: "Telegram gateway readiness", status: "failed", detail: `gateway is unreachable: ${error instanceof Error ? error.message : "request failed"}` });
+    } catch {
+        checks.push({ name: "Telegram gateway readiness", status: "failed", detail: "gateway health could not be verified; check the private existing-gateway configuration and network" });
     }
     checks.push({
         name: "Telegram test-instance enrollment",
@@ -107,10 +112,13 @@ export async function main(argv: string[]): Promise<number> {
     const json = argv.includes("--json");
     const telegram = argv.includes("--check") && argv[argv.indexOf("--check") + 1] === "telegram";
     const root = process.env.YTVID_MUSE_HOME || process.cwd();
-    const checks = telegram ? await checkTelegram({ operatorEnrolled: Boolean(process.env.TELEGRAM_INSTANCE_SECRET) }) : await probeRuntime({ root });
+    // A local secret being present does not prove operator enrollment.
+    const checks = telegram ? await checkTelegram({ operatorEnrolled: false }) : await probeRuntime({ root });
     const report = formatReport(checks);
-    if (json) console.log(JSON.stringify({ checks, exitCode: checks.some((check) => check.status === "failed") ? 1 : 0 }, null, 2));
+    const exitCode = checks.some((check) => check.status === "failed") ? 1
+        : telegram && checks.some((check) => check.status === "untested") ? 2 : 0;
+    if (json) console.log(JSON.stringify({ checks, exitCode }, null, 2));
     else console.log(report);
-    return checks.some((check) => check.status === "failed") ? 1 : 0;
+    return exitCode;
 }
 

@@ -1,67 +1,57 @@
-# Google setup
+# Google configuration and consent status
 
-YouTube and Drive connections use Muse's supported credential facility. No OAuth
-broker, public callback origin, or pasted token is part of this installation.
+Status: blocked at secure capture. This document distinguishes the intended
+local-parity workflow from the installed label-only implementation.
 
-## Design
+## Required workflow
 
-- `credential_configs` stores only a non-secret `label`, the `provider`, an
-  opaque `connection_ref`, and a status (`incomplete|connected|needs_reauth|revoked`).
-- `google_connections` and `drive_accounts` bind an owner to a provider account
-  id. Reconnecting the same account updates the existing row, so a channel or
-  Drive account never duplicates.
-- Secrets, grants, and refresh ownership stay in the credential facility. The
-  runtime requests a short-lived surrogate per request through the
-  `ProviderTransport` seam (`packages/shared/src/transport.ts`); request
-  surrogates are never persisted as refresh tokens.
+The `align-muse-single-video-local-workflows` change requires independent owned
+YouTube and Drive OAuth application configurations, encrypted private values,
+active/default and YouTube capacity/deletion guards. Safe reads return masked
+indicators only. Consent must derive account/channel identity and use the
+existing broker only after a supported return to the same requesting Space is
+proved. Typed identifiers, saved labels and healthy services are not grants.
 
-## Installation configuration
+## Verified capture blocker
 
-Add the user's own OAuth client to the private `bootstrap/runtime.env` (never to
-this repository):
+Read-only guest inspection of the existing native Settings panel found only a
+credential-label input. Native `createCredential` accepts provider and label;
+privileged request bodies are rebuilt from known fields. There is no secret
+capture field or capture operation in the existing 17-action contract.
 
-```text
-GOOGLE_CLIENT_ID=<oauth client id>
-GOOGLE_CLIENT_SECRET=<oauth client secret>
-GOOGLE_REDIRECT_URI=http://127.0.0.1:4321/oauth/google/callback
-```
+Guest documentation `~/docs/privacy-and-credentials.md` describes Secure Vault
+entry for website login and prohibits disclosing stored values to the agent.
+`~/docs/connectors.md` describes hosted connector enrollment and provider request
+surrogates. Inspection of the installed Space SDK and `~/docs/spaces.md` found
+no documented server-side vault delivery API for OAuth application client
+configuration. Connector/browser access does not prove this delivery exists.
+Agent action arguments appear in the transcript; client action payload logging
+has not been proved absent. A password input alone supplies neither guarantee.
 
-Use a Google Cloud **Desktop app** client and add the loopback redirect URI above.
-The client secret stays in the private workspace file.
+Until supported capture is proved, the existing API rejects clientId,
+clientSecret, token fields and unknown opaque-handle fields with
+`SECRET_NOT_ACCEPTED`. The native form must remain label-only. Do not ask users
+to paste credentials, authorize codes or tokens into chat, action arguments or
+environment files; do not import PC configuration. No new broker, Space or
+callback service is a substitute for this prerequisite.
 
-## Steps in Muse
+The missing capability is documented owner-bound capture that a trusted local
+runtime can consume through an opaque handle or equivalent provider proxy,
+without exposing values to agents, transcripts or action logs. Its ownership,
+expiry/replay and request/response logging guarantees must be inspectable before
+wiring native Settings to credential writes. Do not invent an endpoint or assume
+that a host-side password field provides this capability.
 
-1. Open Settings and choose the YouTube or Drive provider.
-2. Complete secure capture for that provider. Use a distinct configuration per
-   account; do not reuse one across owners.
-3. If Muse requires a full browser for Google consent, follow the user-initiated
-   handoff link and return. Consent completion binds to the requesting owner and
-   the selected configuration; an expired, replayed, or cross-owner result is
-   rejected and requires a new attempt.
-4. Channels → Add channel authorizes a YouTube channel through the Google
-   configuration, then selects a Drive account for sources.
-5. Verify status: Settings shows the non-secret label and connection state, and
-   dependent actions are blocked while a configuration is incomplete.
+## Existing implementation is not a supported consent return
 
-## Required Google Cloud configuration
+The current runtime still contains global environment-based Google configuration
+and a PC-loopback callback. Those are legacy implementation facts, not setup
+instructions for this cloud installation. They do not satisfy the new per-config
+contract or prove that a user's browser can return to the Muse guest. The
+existing broker's session/consume behavior and authorized access remain task
+3.2's separate proof obligation after secure capture is available.
 
-If the supported consent flow needs a Google Cloud client, create it in the
-user's own project with the Drive read scope and YouTube upload scope, and use
-the redirect URI that the proven Muse consent flow reports. This setup is a user
-action; the installer cannot silently provision it.
-
-## What the runtime does
-
-`GET /oauth/google/start?credentialId=<id>` returns a Google consent URL. The
-state is HMAC-signed with the workspace secret, expires in 10 minutes, and binds
-the result to the requesting owner and credential. The loopback callback
-(`/oauth/google/callback`) exchanges the code, encrypts the access/refresh tokens
-with `TOKENS_MASTER_KEY` in `google_oauth_tokens`, and marks the credential
-connected. The worker decrypts a token only when making an approved request and
-refreshes it on expiry; no token is returned to the Space, logged, or committed.
-
-## Evidence
-
-Record redacted results only: account labels, statuses, selected file names, and
-provider response codes. Never record tokens, authorization codes, raw session
-URLs, or e-mail addresses.
+Source policy/deletion helpers and synthetic tests have been copied locally for
+task 3.1, but complete CRUD and native secure-input integration remain incomplete.
+No account consent, encrypted production credential or provider identity is
+verified by the current tests.

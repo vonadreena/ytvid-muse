@@ -1,0 +1,86 @@
+/* Scoped local ytvid tokens; three destinations remain visible in the header. */
+.ytvid-app {
+  --background: hsl(228 15% 6%);
+  --card: hsl(228 14% 8.5%);
+  --foreground: hsl(220 15% 97%);
+  --muted: hsl(228 12% 72%);
+  --primary: hsl(252 87% 64%);
+  color: var(--foreground);
+  background: var(--background);
+  font: 15px/1.5 Inter, system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+  box-sizing: border-box;
+}
+.ytvid-app *, .ytvid-app *::before, .ytvid-app *::after { box-sizing: border-box; }
+.ytvid-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #ffffff14; border-radius: 18px; background: var(--card); padding: 12px 16px; }
+.ytvid-header nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.ytvid-brand { display: flex; gap: 12px; align-items: center; padding: 0; color: var(--foreground); text-decoration: none; font-weight: 600; }
+.ytvid-brand-mark { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #a855f7); color: white; }
+.ytvid-brand small, .ytvid-eyebrow { display: block; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.ytvid-nav-item { display: flex; gap: 12px; align-items: center; min-height: 48px; margin: 4px 0; border-radius: 12px; padding: 8px 12px; color: var(--muted); text-decoration: none; font-weight: 500; }
+.ytvid-nav-item > span { display: grid; place-items: center; width: 32px; height: 32px; background: #ffffff08; border-radius: 8px; }
+.ytvid-nav-item:hover { background: #ffffff08; color: var(--foreground); }
+.ytvid-content { flex: 1; min-width: 0; padding: 12px 8px; }
+.ytvid-runtime { border-top: 1px solid #ffffff14; padding: 16px 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.ytvid-runtime p { margin: 6px 0; }
+.ytvid-runtime ul { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.ytvid-runtime .ytvid-connection { margin: 12px 0 0; }
+.ytvid-content > section { display: none; scroll-margin-top: 20px; }
+.ytvid-content > #channels-menu { display: block; }
+.ytvid-app:has(#settings-menu:target) .ytvid-content > section,
+.ytvid-app:has(#schedule-menu:target) .ytvid-content > section { display: none; }
+.ytvid-app:has(#settings-menu:target) .ytvid-content > #settings-menu,
+.ytvid-app:has(#schedule-menu:target) .ytvid-content > #schedule-menu { display: block; }
+.ytvid-app:not(:has(#settings-menu:target, #schedule-menu:target)) a[href="#channels-menu"].ytvid-nav-item,
+.ytvid-app:has(#settings-menu:target) a[href="#settings-menu"].ytvid-nav-item,
+.ytvid-app:has(#schedule-menu:target) a[href="#schedule-menu"].ytvid-nav-item { color: var(--primary); background: hsl(252 87% 64% / .1); }
+.ytvid-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.ytvid-page-header h2 { margin: 0; font-size: clamp(24px, 3vw, 30px); line-height: 1.2; letter-spacing: -.025em; font-weight: 600; }
+.ytvid-page-header p { margin: 8px 0 0; color: var(--muted); }
+.ytvid-page-header .ytvid-eyebrow { margin: 0 0 10px; }
+.ytvid-count { white-space: nowrap; border-radius: 999px; padding: 6px 10px; background: #ffffff08; color: var(--muted); font-size: 12px; }
+.ytvid-app form, .ytvid-integration-card, .ytvid-app .channel-list > li, .ytvid-app .schedule-list > li, .ytvid-app .credential-list > li, .ytvid-app #schedule-preview { background: var(--card); border: 1px solid #ffffff14; border-radius: 12px; padding: 20px; }
+.ytvid-app form { display: grid; gap: 12px; margin: 20px 0; }
+.ytvid-app label { color: var(--muted); font-size: 13px; }
+.ytvid-app input, .ytvid-app select, .ytvid-app textarea { width: 100%; min-width: 0; border: 1px solid #ffffff14; background: #ffffff08; border-radius: 10px; color: var(--foreground); font: inherit; padding: 10px 12px; min-height: 44px; color-scheme: dark; }
+.ytvid-app textarea { min-height: 120px; resize: vertical; }
+.ytvid-app button { border: 1px solid #ffffff14; border-radius: 10px; padding: 10px 16px; min-height: 44px; color: var(--foreground); background: #ffffff08; font: inherit; cursor: pointer; }
+.ytvid-app button[type="submit"] { background: linear-gradient(135deg, var(--primary), #a855f7); border-color: transparent; }
+.ytvid-app :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.ytvid-app button:disabled { opacity: .55; cursor: not-allowed; }
+.ytvid-app .empty { color: var(--muted); text-align: center; border: 1px dashed #ffffff20; border-radius: 18px; padding: 36px 20px; }
+.ytvid-app .menu-error:empty, .ytvid-app .field-error:empty { display: none; }
+.ytvid-app .menu-error, .ytvid-app .field-error { color: #fda4af; overflow-wrap: anywhere; }
+.ytvid-integration-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ytvid-integration-card h3 { margin: 0 0 10px; font-size: 15px; }
+.ytvid-integration-card p { color: var(--muted); font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.ytvid-app ul { list-style: none; padding: 0; display: grid; gap: 12px; }
+.ytvid-app li { min-width: 0; overflow-wrap: anywhere; }
+.ytvid-app .status { color: var(--muted); display: inline-block; border-radius: 999px; background: #ffffff08; padding: 3px 9px; margin: 6px; font-size: 12px; }
+.ytvid-app .form-actions, .ytvid-app .schedule-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .ytvid-app { padding: 12px; gap: 12px; }
+  .ytvid-header { padding: 12px; }
+  .ytvid-header nav { width: 100%; }
+  .ytvid-nav-item { font-size: 13px; padding: 8px; gap: 6px; }
+  .ytvid-nav-item > span { width: 24px; }
+  .ytvid-content { padding: 0; }
+}
+@media (max-width: 600px) {
+  .ytvid-integration-cards { grid-template-columns: 1fr; }
+  .ytvid-page-header { align-items: flex-start; flex-wrap: wrap; }
+  .ytvid-app form { padding: 16px; }
+}
+
+.ytvid-app .ytvid-editor { margin-top: 20px; }
+.ytvid-app .ytvid-editor > summary { display: list-item; width: fit-content; max-width: 100%; border-radius: 12px; padding: 10px 16px; min-height: 44px; cursor: pointer; color: white; background: linear-gradient(135deg, var(--primary), #a855f7); }
+
+/* Connection updates may toggle these fieldsets in place to retain host drafts. */
+.ytvid-app .ytvid-form-fields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ytvid-app .ytvid-connection { border: 1px solid #fbbf2466; border-radius: 12px; padding: 16px; margin-bottom: 20px; background: #fbbf240a; overflow-wrap: anywhere; }
+.ytvid-app .ytvid-connection p { margin: 8px 0 0; color: var(--muted); }
+.ytvid-app .ytvid-form-fields:disabled :is(input, select, textarea) { opacity: .65; cursor: not-allowed; }

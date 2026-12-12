@@ -1,10 +1,12 @@
 import type { Db } from "@ytvid-muse/shared/db/client";
 import type { Occurrence, ScheduleRow } from "@ytvid-muse/shared/db/schema";
 import { nextRecurrenceDue } from "@ytvid-muse/shared";
+import { computeNextPublishAt, type RecurringConfig } from "@ytvid-muse/shared";
 
 const SCHEDULE_COLUMNS = `id, owner_id AS "ownerId", channel_id AS "channelId", drive_account_id AS "driveAccountId",
     name, folder_url AS "folderUrl", source_mode AS "sourceMode", title, description, tags,
     visibility, timezone, due_at AS "dueAt", recurrence, status, next_run_at AS "nextRunAt",
+    recurring_config AS "recurringConfig", publish_mode AS "publishMode", completed_run_count AS "completedRunCount",
     created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 const OCCURRENCE_COLUMNS = `id, schedule_id AS "scheduleId", owner_id AS "ownerId", due_at AS "dueAt", status,
@@ -21,8 +23,8 @@ function asDate(value: unknown): Date {
     return value instanceof Date ? value : new Date(String(value));
 }
 
-async function dueSchedules(db: Db, now: Date): Promise<ScheduleRow[]> {
-    return await db.query<ScheduleRow>(
+async function dueSchedules(db: Db, now: Date): Promise<ParityScheduleRow[]> {
+    return await db.query<ParityScheduleRow>(
         `SELECT ${SCHEDULE_COLUMNS} FROM schedules
          WHERE status = 'active'
            AND next_run_at IS NOT NULL
@@ -45,10 +47,20 @@ function normalizeRecurrence(value: unknown): ScheduleRow["recurrence"] {
     return { kind: "none" };
 }
 
-function normalizeSchedule(row: ScheduleRow): ScheduleRow {
+type ParityScheduleRow = ScheduleRow & {
+    recurringConfig?: RecurringConfig | string | null;
+    publishMode?: string | null;
+    completedRunCount?: number | null;
+};
+
+function normalizeSchedule(row: ParityScheduleRow): ParityScheduleRow {
     return {
         ...row,
         recurrence: normalizeRecurrence(row.recurrence),
+        recurringConfig: typeof row.recurringConfig === "string"
+            ? (() => { try { return JSON.parse(row.recurringConfig as string) as RecurringConfig; } catch { return null; } })()
+            : row.recurringConfig ?? null,
+        completedRunCount: row.completedRunCount ?? 0,
         dueAt: asDate(row.dueAt),
         nextRunAt: row.nextRunAt ? asDate(row.nextRunAt) : null,
         createdAt: asDate(row.createdAt),
@@ -57,18 +69,27 @@ function normalizeSchedule(row: ScheduleRow): ScheduleRow {
     };
 }
 
-async function advanceSchedule(db: Db, schedule: ScheduleRow, now: Date): Promise<void> {
-    const next = nextRecurrenceDue({
-        dueAt: schedule.dueAt,
-        timezone: schedule.timezone,
-        recurrence: schedule.recurrence,
-        after: now,
-    });
+async function advanceSchedule(db: Db, schedule: ParityScheduleRow, now: Date): Promise<void> {
+    const completedRunCount = schedule.completedRunCount ?? 0;
+    const next = schedule.recurringConfig
+        ? computeNextPublishAt(now, schedule.recurringConfig as RecurringConfig, schedule.timezone, completedRunCount, schedule.dueAt)
+        : nextRecurrenceDue({
+            dueAt: schedule.dueAt,
+            timezone: schedule.timezone,
+            recurrence: schedule.recurrence,
+            after: now,
+        });
     if (next) {
-        await db.query(`UPDATE schedules SET next_run_at = $2, updated_at = now() WHERE id = $1`, [schedule.id, next]);
+        await db.query(
+            `UPDATE schedules SET next_run_at = $2, completed_run_count = completed_run_count + 1, updated_at = now() WHERE id = $1`,
+            [schedule.id, next],
+        );
         return;
     }
-    await db.query(`UPDATE schedules SET status = 'completed', next_run_at = NULL, updated_at = now() WHERE id = $1`, [schedule.id]);
+    await db.query(
+        `UPDATE schedules SET status = 'completed', next_run_at = NULL, completed_run_count = completed_run_count + 1, updated_at = now() WHERE id = $1`,
+        [schedule.id],
+    );
 }
 
 /**

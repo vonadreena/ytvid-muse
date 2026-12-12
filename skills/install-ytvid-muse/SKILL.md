@@ -25,10 +25,10 @@ them before acting:
 3. Do not assume a fixed mount, port, or skill path that contradicts what the
    environment reports. If discovery fails, stop and report the blocked step.
 
-## Install from the local checkout (fastest on this machine)
+## macOS development demo only
 
-When the application checkout already exists on the machine running Muse, use it
-directly — no clone, no network fetch:
+The following LaunchAgent flow is for a local macOS development demo. For an
+existing Linux Muse guest, use the recovery section below instead:
 
 ```bash
 cd <local ytvid-muse checkout>
@@ -61,12 +61,20 @@ node scripts/muse/install.mjs --apply
 
 ## Configure securely
 
-- Google: use Muse's supported credential capture and consent. If a full browser
-  is required, hand off with a user-initiated link and return through the
-  supported result. Never paste tokens, redirect URLs, or authorization codes
-  into chat, files, or logs.
-- Telegram: `docs/telegram-setup.md`. Requires an operator-issued per-instance
-  key/secret; never ask for the bot token or a chat ID.
+- Google: first prove supported credential capture and delivery to the existing
+  runtime. Current Space documentation/SDK discovery has not established
+  Vault-to-local-runtime delivery for OAuth client configuration; ordinary action
+  payloads must not carry client secrets. If unavailable, stop this branch and
+  report the capability blocker from docs/google-setup.md. Do not request raw
+  values in chat, code, logs or environment files. A supported browser return via
+  the existing broker is a separate required proof; PC-loopback is insufficient.
+- Telegram: read docs/telegram-setup.md and the existing-gateway rollout plan.
+  Require healthy bot, advertised pull capability and authorized per-instance
+  enrollment; reuse existing registration and bindings. Missing setup is
+  incomplete, not readiness. Do not add a Telegram credential-label/token/chat-ID
+  form. Keep global bot and shared provisioning secrets in the operator control
+  plane; the public installer must never use them or deploy the shared gateway.
+  Preflight's Telegram exit 2 means unverified prerequisites, not successful setup.
 
 ## Create or update the Space
 
@@ -93,8 +101,21 @@ powered off.
 
 ## Repair and rollback
 
-- Rerun `install.ts` to repair; private state is preserved.
-- `node scripts/muse/lifecycle.mjs recover` re-verifies directories, secrets, and
-  services.
+- Existing Linux installation: read `docs/runtime-recovery.md`, rediscover the
+  checkout/state/Space-private paths and executor group, then run
+  `node scripts/muse/linux-recover.ts inspect <app> <root> <private> <gid>` and
+  `node scripts/muse/linux-recover.ts recover <app> <root> <private> <gid>` as
+  guest root. Preserve guest patches. Never run the initialization installer,
+  migrations or demo bootstrap for unattended repair.
+- The recovery helper validates existing state, serializes attempts and restores
+  four owned systemd units. `bootstrap/STOPPED` suppresses recovery; do not remove
+  it without an explicit resume request. Missing binaries may be restored only
+  through supported guest package management. Verify full TCP/socket health and
+  signed Space `getOverview` after repair.
+- Register a single supported secret-free Muse detector only after dry-run:
+  about 60 seconds, failure-only wake, 15-minute retry cooldown, clear on health,
+  no recurring AI cron. Read current hook helper signatures before writing its
+  thin platform adapter. Do not assume poller re-registration after replacement
+  until observed.
 - Rollback stops only resources in `bootstrap/manifest.json`, retains private
   data, and revokes only this installation's Telegram instance when authorized.

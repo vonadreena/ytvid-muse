@@ -29,7 +29,7 @@ function assertAllowedUrl(value: string): URL {
     } catch {
         throw new ProviderTransportError("PROVIDER_ERROR", "Provider URL is not an absolute URL");
     }
-    if (url.protocol !== "https:" || ALLOWED_HOSTS[url.hostname] !== true) {
+    if (url.protocol !== "https:" || url.username || url.password || ALLOWED_HOSTS[url.hostname] !== true) {
         throw new ProviderTransportError("PROVIDER_ERROR", `Provider URL host is not allowed: ${url.hostname}`);
     }
     return url;

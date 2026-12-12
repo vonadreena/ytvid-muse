@@ -8,9 +8,8 @@ import postgres from "postgres";
 import { postgresAdapter } from "@ytvid-muse/shared/db/client";
 import { createWorker } from "./index.ts";
 import { consumeTelegramCompletions } from "./telegram/pull-consumer.ts";
-import { createMuseTransport } from "./providers/muse-transport.ts";
 import { createDevGoogleTransport } from "./providers/dev-google.ts";
-import { createDbCredentialFacade } from "./providers/db-credentials.ts";
+import { createSelectedAccountResolver } from "./providers/db-credentials.ts";
 import { dispatchDue } from "./notifications/outbox.ts";
 
 const required = (name: string): string => {
@@ -22,51 +21,17 @@ const required = (name: string): string => {
 const sql = postgres(required("YTVID_MUSE_DATABASE_URL"), { max: 5, onnotice: () => {} });
 const db = postgresAdapter(sql);
 
-/**
- * Tokens come from the encrypted workspace token store, refreshed on demand.
- * Without a connected credential the provider call fails closed.
- */
-const credentials = createDbCredentialFacade({ db });
-
-function unavailableTransport(reason: string) {
-    const fail = () => {
-        throw new Error(`PROVIDER_NOT_CONFIGURED: ${reason}`);
-    };
-    return { connectionRef: "unconfigured", request: async () => fail(), openByteStream: async () => fail() };
-}
-
-async function configuredConnectionRef(provider: "google_drive" | "google_youtube"): Promise<string> {
-    const fromEnv = provider === "google_drive"
-        ? process.env.YTVID_MUSE_DRIVE_CONNECTION_REF
-        : process.env.YTVID_MUSE_YOUTUBE_CONNECTION_REF;
-    if (fromEnv) return fromEnv;
-    const rows = await db.query<{ id: string }>(
-        `SELECT connection_ref AS id FROM credential_configs
-         WHERE provider = $1 AND status = 'connected' AND connection_ref IS NOT NULL
-         ORDER BY updated_at DESC LIMIT 1`,
-        [provider],
-    );
-    return rows[0]?.id ?? "";
-}
-
+// Synthetic transport is an explicit development-only path. Production never
+// selects a global latest connection or uses global GOOGLE_CLIENT_* values.
 const devGoogle = process.env.YTVID_MUSE_DEV_GOOGLE === "1";
-const driveRef = devGoogle ? "" : await configuredConnectionRef("google_drive");
-const youtubeRef = devGoogle ? "" : await configuredConnectionRef("google_youtube");
-const driveTransport = devGoogle
-    ? createDevGoogleTransport({ directory: process.env.YTVID_MUSE_DEV_GOOGLE_DIR ?? `${process.cwd()}/dev-google` })
-    : driveRef
-        ? createMuseTransport({ connectionRef: driveRef, credentials })
-        : unavailableTransport("no Drive connection reference is configured; finish secure setup");
-const youtubeTransport = devGoogle
-    ? driveTransport
-    : youtubeRef
-        ? createMuseTransport({ connectionRef: youtubeRef, credentials })
-        : unavailableTransport("no YouTube connection reference is configured; finish secure setup");
+const syntheticTransport = devGoogle ? createDevGoogleTransport({ directory: process.env.YTVID_MUSE_DEV_GOOGLE_DIR ?? `${process.cwd()}/dev-google` }) : null;
+const providerDependencies = syntheticTransport
+    ? { driveTransport: syntheticTransport, youtubeTransport: syntheticTransport }
+    : { resolveTransports: createSelectedAccountResolver({ db }) };
 
 const worker = createWorker({
     db,
-    driveTransport,
-    youtubeTransport,
+    ...providerDependencies,
     downloadRoot: process.env.YTVID_MUSE_DOWNLOAD_ROOT || `${process.cwd()}/downloads`,
     workerId: process.env.YTVID_MUSE_WORKER_ID || "worker-local",
     leaseMs: Number(process.env.YTVID_MUSE_LEASE_MS || 15 * 60_000),

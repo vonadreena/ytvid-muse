@@ -5,3 +5,6 @@ export * from "./schedules.ts";
 export * from "./transport.ts";
 export * from "./telegram-binding.ts";
 export * from "./crypto.ts";
+export * from "./validators/schedule.ts";
+export { computeNextPublishAt, type RecurringConfig } from "./utils/recurring.ts";
+export { nextScheduleName } from "./schedule-creation.ts";

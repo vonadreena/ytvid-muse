@@ -296,10 +296,13 @@ test("createWorker composes download, upload, and success notification for one o
         },
     };
 
+    const selectedBindings: Array<{ ownerId: string; scheduleId: string }> = [];
     const worker = createWorker({
         db,
-        driveTransport: drive.transport,
-        youtubeTransport: youtube,
+        resolveTransports: async (binding) => {
+            selectedBindings.push(binding);
+            return { driveTransport: drive.transport, youtubeTransport: youtube };
+        },
         downloadRoot: root,
         workerId: "worker-1",
         leaseMs: 60_000,
@@ -307,6 +310,7 @@ test("createWorker composes download, upload, and success notification for one o
     });
     const result = await worker.scan(new Date("2030-01-01T10:00:00.000Z"));
     assert.equal(result.completed, 1);
+    assert.deepEqual(selectedBindings, [{ ownerId: "owner-1", scheduleId: "99999999-9999-9999-9999-999999999999" }]);
     assert.equal(initBodies.length, 1);
     assert.equal(JSON.parse(initBodies[0]).snippet.title, "Bundle Title");
     assert.deepEqual(JSON.parse(initBodies[0]).snippet.tags, ["bundle", "tags"]);

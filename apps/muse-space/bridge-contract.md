@@ -6,8 +6,11 @@ a short-lived Muse context token, and sends it to the local runtime over a local
 transport. The runtime verifies the token, resolves the owner, and dispatches the
 action.
 
-The UI half lives in `bridge.ts` (verification) and `ui/actions.ts` (versioned
-action bodies). The runtime dispatcher is injected by the host process.
+The reusable in-process contract lives in `bridge.ts` (verification) and
+`ui/actions.ts` (versioned action bodies). The installed native Space uses
+`server/src/actions.ts` and `server/src/privileged.ts` to call authenticated HTTP
+routes over the Unix socket. These are distinct transport adapters; the
+in-process request envelope is not the native wire format.
 
 ## Transport
 
@@ -19,16 +22,34 @@ interface BridgeTransport {
 }
 ```
 
-The production transport is a Unix-domain socket owned by the local runtime.
-Messages are one JSON object per frame; the socket carries no HTTP headers and
-no cookies. `createInProcessTransport(handle)` implements the same contract for
-tests and the prototype. The transport is intentionally not part of the action
-contract: either side can be replaced without changing the payloads below.
+The installed native transport is **HTTP over a Unix-domain socket**, not
+newline-framed JSON. Public native `server/src/privileged.ts:162` serializes the
+known route body as JSON and calls `node:http` with socketPath, method, path,
+an 8000ms timeout, `x-muse-context`, and JSON content-type/content-length headers.
+Unix socket transport is tried first; loopback TCP is the documented fallback
+for unsandboxed execution. Each attempt signs a fresh single-use context token.
+The native server reads its configured private key at call time; the client
+never receives that key or supplies an owner, URL or socket path.
+
+The Space's existing 17 named actions remain its client entry points:
+getOverview, createCredential, renameCredential, startGoogleOAuth,
+addDriveAccount, disconnectDriveAccount, addChannel, disconnectChannel,
+createSchedule, updateSchedule, pauseSchedule, startSchedule, cancelSchedule,
+telegramLink, telegramDisconnect, telegramSettings and telegramTest.
+`getOverview` aggregates owned reads; each mutation maps to a fixed HTTP route.
+Native response projection is `{ok, status, data?, code?, message?, details?}`.
+A native action name is not a dotted action envelope sent as a socket frame.
+
+`createInProcessTransport(handle)` and the BridgeTransport interface above remain
+the injectable seam for reusable contract tests/prototypes. Their request and
+response envelopes are described separately below; they do not prove that a
+native transport has the same wire format.
 
 ## Context token
 
-Header/field name: `contextToken`. The local runtime mints it right before the
-server action runs:
+Native HTTP header: `x-muse-context`. In-process envelope field:
+`contextToken`. The trusted Space host signs it immediately before each runtime
+request using the existing private installation key:
 
 ```
 payloadPart = base64url(JSON.stringify({ ownerId, issuedAt, nonce }))
@@ -56,7 +77,7 @@ Verification rules (`verifyContextToken`):
 Any failure produces `401` with `code: "BRIDGE_UNAUTHORIZED"`. The response
 never echoes the token, the secret, or the payload.
 
-## Request
+## In-process request
 
 ```json
 {
@@ -85,7 +106,7 @@ type BridgeDispatcher = (input: {
 }) => Promise<unknown>;
 ```
 
-## Response
+## In-process response
 
 Success:
 
@@ -138,3 +159,15 @@ stub in the browser. It performs one read (`settings.list`) and one write
 (`settings.create`) against in-memory data and labels every result as
 prototype-only. It does not connect to the runtime and claims no real upload or
 persistence.
+
+## Secure capture is a separate prerequisite
+
+The signed owner transport authenticates requests; it does not establish
+private credential capture. The current native createCredential allowlist
+accepts provider/label only. Agent-invoked action arguments appear in transcripts,
+and client-action logging guarantees have not been established. No documented
+Space SDK vault-to-local-runtime delivery operation was found in guest discovery.
+Do not add secret fields or opaque handles to this transport until a supported
+capture contract is proved. The current API rejects those fields; see
+`docs/google-setup.md`. A password input and encrypted storage alone cannot prove
+the input path avoids platform logs. Task 3.1 is incomplete at this boundary.

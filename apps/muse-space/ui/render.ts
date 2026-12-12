@@ -134,24 +134,41 @@ function previewBlock(state: MuseUiState): string {
         </section>`;
 }
 
-export function renderMuseUi(state: MuseUiState): string {
+/** Host projects the existing signed overview response; no additional polling. */
+export interface RuntimeSnapshot {
+    api: boolean;
+    database: boolean;
+    redis: boolean;
+    worker: boolean;
+}
+
+export function renderMuseUi(state: MuseUiState, runtime?: RuntimeSnapshot): string {
+    const offline = state.connection !== undefined && state.connection.phase !== "ready";
+    const neverLoaded = state.connection !== undefined && state.connection.lastVerifiedAt === null;
+    const unavailable = '<p class="empty">Data belum dimuat: menunggu koneksi runtime terverifikasi.</p>';
+    const banner = offline ? `<div class="ytvid-connection" role="status" aria-live="polite">
+        <strong>Sedang memulihkan koneksi</strong>
+        <p>${neverLoaded ? "Data belum dimuat. Status akun dan jadwal belum dapat diverifikasi." : `Data terakhir terverifikasi (kedaluwarsa): <time datetime="${new Date(state.connection!.lastVerifiedAt!).toISOString()}">${escapeHtml(new Date(state.connection!.lastVerifiedAt!).toISOString())}</time>.`}
+        Perubahan dinonaktifkan sampai koneksi terverifikasi kembali.</p>
+    </div>` : "";
     const problems = state.schedule.preview?.problems ?? [];
     const describedBy = (field: string) => `schedule-${field}-error`;
-    return `<main data-muse-ui="muse.actions.v1">
-    <header>
-        <h1>Muse</h1>
-        <p role="note">Local control surface. Every form is submitted to the verified Muse bridge; nothing is saved until the runtime confirms.</p>
+    const html = `<div class="ytvid-app" data-muse-ui="muse.actions.v1">
+    <header class="ytvid-header" aria-label="Application header">
+        <a class="ytvid-brand" href="#channels-menu"><span class="ytvid-brand-mark" aria-hidden="true">▶</span><span>YT Video<small>Uploader</small></span></a>
+        <nav aria-label="Muse menus">
+            <a class="ytvid-nav-item" href="#channels-menu"><span aria-hidden="true">◉</span>Channels</a>
+            <a class="ytvid-nav-item" href="#schedule-menu"><span aria-hidden="true">▦</span>Schedules</a>
+            <a class="ytvid-nav-item" href="#settings-menu"><span aria-hidden="true">⚙</span>Settings</a>
+        </nav>
     </header>
-    <nav aria-label="Muse menus">
-        <ul>
-            <li><a href="#settings-menu">Settings</a></li>
-            <li><a href="#channels-menu">Channels</a></li>
-            <li><a href="#schedule-menu">Schedule</a></li>
-        </ul>
-    </nav>
-
+    <main class="ytvid-content">
     <section id="settings-menu" aria-labelledby="settings-heading">
-        <h2 id="settings-heading">Settings</h2>
+        <header class="ytvid-page-header"><div><p class="ytvid-eyebrow">Workspace</p><h2 id="settings-heading">Settings &amp; Integrations</h2><p>Manage credentials and connected services.</p></div></header>
+        <div class="ytvid-integration-cards" aria-label="Integration overview">${[ ["google_youtube", "YouTube API"], ["google_drive", "Google Drive"], ["telegram", "Telegram Bot"] ].map(([provider, label]) => {
+            const configured = state.settings.data.credentials.filter((item) => item.provider === provider);
+            return `<article class="ytvid-integration-card"><h3>${label}</h3><p>${neverLoaded ? "Belum diverifikasi" : configured.length ? configured.map((item) => escapeHtml(item.status)).join(" · ") : "Not configured"}</p></article>`;
+        }).join("")}</div>
         <p class="menu-error" id="settings-error" role="alert">${escapeHtml(state.settings.error ?? "")}</p>
         <form data-action="settings.create" aria-describedby="settings-error">
             <label for="settings-provider">Provider</label>
@@ -164,12 +181,14 @@ export function renderMuseUi(state: MuseUiState): string {
             <input id="settings-label" name="label" type="text" required>
             <button type="submit">Save credential</button>
         </form>
-        ${credentialList(state.settings.data.credentials)}
+        ${neverLoaded ? unavailable : credentialList(state.settings.data.credentials)}
     </section>
 
     <section id="channels-menu" aria-labelledby="channels-heading">
-        <h2 id="channels-heading">Channels</h2>
+        <header class="ytvid-page-header"><div><p class="ytvid-eyebrow">Workspace</p><h2 id="channels-heading">Channels</h2><p>Manage your connected YouTube channels.</p></div><span class="ytvid-count">${neverLoaded ? "Belum dimuat" : `${state.channels.data.channels.length} channels`}</span></header>
         <p class="menu-error" id="channels-error" role="alert">${escapeHtml(state.channels.error ?? "")}</p>
+        ${neverLoaded ? unavailable : channelList(state.channels.data.channels)}
+        <details class="ytvid-editor"><summary>Add channel</summary>
         <form data-action="channels.add" aria-describedby="channels-error">
             <label for="channels-credential">YouTube credential</label>
             <select id="channels-credential" name="credentialId" required>
@@ -181,12 +200,14 @@ export function renderMuseUi(state: MuseUiState): string {
             <input id="channels-title" name="title" type="text" required>
             <button type="submit">Add or reconnect channel</button>
         </form>
-        ${channelList(state.channels.data.channels)}
+        </details>
     </section>
 
     <section id="schedule-menu" aria-labelledby="schedule-heading">
-        <h2 id="schedule-heading">Schedule</h2>
+        <header class="ytvid-page-header"><div><p class="ytvid-eyebrow">Workspace</p><h2 id="schedule-heading">Schedule</h2><p>Schedule finished videos from Google Drive.</p></div><span class="ytvid-count">${neverLoaded ? "Belum dimuat" : `${state.schedule.data.schedules.length} schedules`}</span></header>
         <p class="menu-error" id="schedule-error" role="alert">${escapeHtml(state.schedule.error ?? "")}</p>
+        ${neverLoaded ? unavailable : scheduleList(state.schedule.data.schedules)}
+        <details class="ytvid-editor"${problems.length ? " open" : ""}><summary>New schedule</summary>
         <form data-action="schedule.create" aria-describedby="schedule-error">
             <label for="schedule-name">Schedule name</label>
             <input id="schedule-name" name="name" type="text">
@@ -237,8 +258,19 @@ export function renderMuseUi(state: MuseUiState): string {
                 <button type="submit" name="intent" value="preview" data-action="schedule.preview">Preview source</button>
             </div>
         </form>
-        ${previewBlock(state)}
-        ${scheduleList(state.schedule.data.schedules)}
+        ${neverLoaded ? "" : previewBlock(state)}
+        </details>
     </section>
-</main>`;
+</main>
+    <footer class="ytvid-runtime" aria-label="Local runtime">
+        <strong>Runtime lokal</strong>
+        <p>${state.connection?.phase === "ready" ? "Terhubung" : "Belum terverifikasi"}${state.connection?.lastVerifiedAt != null ? ` · Terakhir terverifikasi: <time datetime="${new Date(state.connection.lastVerifiedAt).toISOString()}">${escapeHtml(new Date(state.connection.lastVerifiedAt).toISOString())}</time>${offline ? " (kedaluwarsa)" : ""}` : ""}</p>
+        <ul aria-label="Runtime components">${([ ["api", "API"], ["database", "PostgreSQL"], ["redis", "Redis"], ["worker", "Worker"] ] as const).map(([key, label]) => `<li>${label}: ${runtime && !neverLoaded ? `${runtime[key] ? "sehat" : "tidak tersedia"}${offline ? " (data terakhir, kedaluwarsa)" : ""}` : "belum diverifikasi"}</li>`).join("")}</ul>
+        ${banner}
+    </footer>
+</div>`;
+    // Each form owns a valid fieldset; navigation and details remain reachable.
+    // Disabling controls changes neither their values nor their selected options.
+    return html.replace(/(<form\b[^>]*>)/g, `$1<fieldset class="ytvid-form-fields"${offline ? " disabled" : ""}>`)
+        .replace(/<\/form>/g, "</fieldset></form>");
 }

@@ -7,4 +7,6 @@ export interface ApiContext {
     now: () => number;
     botUsername: string;
     telegramInstanceKey: string;
+    telegramGatewayUrl: string;
+    telegramInstanceSecret: string;
 }
