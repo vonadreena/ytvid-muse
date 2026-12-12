@@ -165,3 +165,32 @@ updates. Do not replace the full rendered HTML on each read. Footer connection
 status and freshness use the same monitor as mutation enablement. Contextual
 field errors remain next to their controls; the runtime recovery notice lives
 in the footer. Existing native 17 action names and signed transport are preserved.
+
+## Local-parity provider and source controls (2026-12-12)
+
+The installed Space was upgraded in place without creating another Space or
+frontend. The same three menus now expose the local single-video workflow:
+
+- **Settings → YouTube API / Google Drive:** create a non-secret label, then
+  `Hubungkan Google`. The runtime starts the brokered consent, verifies the
+  account/channel identity, and creates the owned channel or Drive account.
+  A missing private OAuth client is rendered as the exact configuration error;
+  no channel is marked connected.
+- **Channels:** lists only consent-derived channels, with reconnect and
+  disconnect. The old typed channel-id/title form is not the success path.
+- **Schedules → New schedule:** channel and Drive selectors come from verified
+  owned rows. The draft supports folder URL, source preview, title/description,
+  tags, explicit visibility, timezone, first run, recurrence, category,
+  made-for-kids, AI disclosure, playlist name, and immediate/before-publish
+  upload strategy. Preview calls `POST /schedules/preview`; save calls the full
+  single-video schedule contract. Missing channel/Drive bindings disable save.
+- **Lifecycle:** pause, start, cancel, upload-now, retry, and delete are exposed
+  through the owned schedule routes. Metadata edits do not reset a consumed due
+  time; stop cancels only pending occurrences.
+- **Runtime footer:** continues to use the single signed overview read; no
+  additional provider polling is introduced.
+
+The reusable contract in `apps/muse-space/ui/actions.ts` remains the source for
+future native edits. The guest's installed 17 action names and signed bridge are
+preserved; the native server maps the new payloads/actions to the fixed HTTP
+routes.
